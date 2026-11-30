@@ -41,6 +41,8 @@ import {
   LevelSelect,
   ScopeSelect,
 } from './controls.tsx';
+import { ImportPanel } from './ImportPanel.tsx';
+import { applyImport, type ImportPreview, importPreview } from './importNeeds.ts';
 import { SeedTab } from './SeedTab.tsx';
 import {
   clickSelect,
@@ -106,18 +108,16 @@ export function GroupsTab({
     }
   };
 
+  // Opening a file shows what it would add; nothing changes until Import.
+  const [importing, setImporting] = useState<ImportPreview | null>(null);
   const importFrom = async (file: File) => {
     try {
       // As the sharer set them (no default levels added), so identical needs are found.
       const needs = planNeeds(parseRnp(await file.text()).config);
-      let result = { added: 0, updated: 0, duplicates: 0 };
-      update((c) => {
-        const r = addNeeds(c, needs, index);
-        result = r;
-        return r.config;
-      });
-      setShareMessage(`From ${file.name}: ${addedMessage(result)}`);
+      setImporting(importPreview(config, file.name, needs, index));
+      setShareMessage(null);
     } catch (err) {
+      setImporting(null);
       setShareMessage(`Could not import ${file.name}: ${(err as Error).message}`);
     }
   };
@@ -201,6 +201,30 @@ export function GroupsTab({
           }}
         />
       </div>
+      {importing && (
+        <ImportPanel
+          // A new file starts with everything ticked again.
+          key={`${importing.file}#${importing.items.length}#${importing.duplicates}`}
+          preview={importing}
+          index={index}
+          onCancel={() => setImporting(null)}
+          onImport={(items) => {
+            const from = importing.file;
+            let result = { added: 0, updated: 0, duplicates: 0 };
+            update((c) => {
+              const r = applyImport(c, items, index);
+              result = r;
+              return r.config;
+            });
+            const skipped = importing.items.length - items.length;
+            setImporting(null);
+            setShareMessage(
+              `From ${from}: ${addedMessage(result)}` +
+                (skipped ? ` ${skipped} unticked, not imported.` : ''),
+            );
+          }}
+        />
+      )}
       {shareMessage && (
         <p className="message" data-testid="share-message">
           {shareMessage}

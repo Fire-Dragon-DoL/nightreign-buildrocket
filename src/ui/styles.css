@@ -1204,3 +1204,29 @@ tr.need-row--drop-below > td {
 .chip__core--on {
   color: var(--accent);
 }
+
+/* "Import needs…" preview. */
+.import-panel {
+  margin: 0.4rem 0;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  font-size: 0.9rem;
+}
+
+.import-panel__list {
+  max-height: 22rem;
+  overflow-y: auto;
+  margin: 0.3rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.import-panel__list li {
+  padding: 0.1rem 0;
+  user-select: none;
+}
+
+.import-panel__all {
+  border-bottom: 1px solid var(--line);
+}

@@ -449,7 +449,7 @@ test('removes needs listed twice from an opened plan', async ({ page }) => {
   await expect(page.getByTestId('remove-duplicates')).toBeDisabled();
 });
 
-test('exports ticked needs and imports them into another plan, skipping ones it has', async ({
+test('exports ticked needs and imports them into another plan after a preview', async ({
   page,
 }) => {
   await stubSavePicker(page);
@@ -502,8 +502,18 @@ test('exports ticked needs and imports them into another plan, skipping ones it 
   await page
     .getByTestId('needs-import-input')
     .setInputFiles(await writeTemp('shared.rnp', JSON.stringify(shared)));
+  // A preview first: the one they have is left out, the other two are ticked.
+  await expect(page.getByTestId('import-summary')).toHaveText('From shared.rnp: 2 new');
+  await expect(page.getByTestId('import-duplicates')).toContainText('1 already in your plan');
+  await expect(page.getByTestId('import-item')).toHaveCount(2);
+  await expect(page.getByTestId('rnp-status')).toContainText('theirs.rnp · 2 need(s)');
+  // Untick one: only the other is imported.
+  await page.getByTestId('import-select').first().click();
+  await expect(page.getByTestId('import-confirm')).toHaveText('Import 1');
+  await page.getByTestId('import-confirm').click();
+  await expect(page.getByTestId('import-panel')).toHaveCount(0);
   await expect(page.getByTestId('share-message')).toContainText(
-    'From shared.rnp: Added 2. 1 already in your plan, skipped.',
+    'From shared.rnp: Added 1. 1 unticked, not imported.',
   );
-  await expect(page.getByTestId('rnp-status')).toContainText('theirs.rnp (changed) · 4 need(s)');
+  await expect(page.getByTestId('rnp-status')).toContainText('theirs.rnp (changed) · 3 need(s)');
 });
