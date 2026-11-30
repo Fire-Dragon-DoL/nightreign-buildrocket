@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Build, RelicSpec } from '../builds/builds.ts';
+import { type Build, matchKey, type RelicSpec } from '../builds/builds.ts';
+import { catalog } from '../catalog/catalog.ts';
 import { missingRelicsToCsv } from './csv.ts';
 import { findMissingRelics, relicsOfBuilds } from './missing.ts';
 
@@ -83,5 +84,38 @@ describe('missingRelicsToCsv', () => {
     expect(lines[1]).toMatch(/^Delicate Burning Scene,100,Red,no,[^,]+,7000000,,,/);
     expect(lines[1]).toMatch(/,1,0,1,"Bleed, ""fast"" \(Wylder\); two \(Wylder\)"$/);
     expect(lines[2]).toContain(',6850000,');
+  });
+});
+
+describe('look-alike relics (same roll, other name and icon)', () => {
+  // Two different normal relics of one color, and one of another color.
+  const normal = [...catalog().relics()].filter((r) => !r.deep && r.id >= 100);
+  const [first, second] = normal.filter((r) => r.color === normal[0]?.color);
+  const other = normal.find((r) => r.color !== first?.color);
+  if (!first || !second || !other) throw new Error('catalog lacks test relics');
+  const roll = (itemId: number, curse: number | null = null): RelicSpec => ({
+    itemId,
+    effects: [7000000, 7000302, null],
+    curses: [curse, null, null],
+  });
+
+  it('counts a relic with the same color, kind, effects and curses as the same relic', () => {
+    expect(first.id).not.toBe(second.id);
+    const result = findMissingRelics([build('one', [roll(first.id)])], [roll(second.id)]);
+    expect(result.missing).toEqual([]);
+    expect(result.complete).toEqual([0]);
+  });
+
+  it('ignores effect order but not color or curses', () => {
+    const swapped: RelicSpec = {
+      itemId: second.id,
+      effects: [7000302, 7000000, null],
+      curses: [null, null, null],
+    };
+    expect(matchKey(swapped)).toBe(matchKey(roll(first.id)));
+    expect(matchKey(roll(other.id))).not.toBe(matchKey(roll(first.id)));
+    expect(matchKey(roll(second.id, 6850000))).not.toBe(matchKey(roll(first.id)));
+    const result = findMissingRelics([build('one', [roll(first.id)])], [roll(other.id)]);
+    expect(result.missing).toHaveLength(1);
   });
 });

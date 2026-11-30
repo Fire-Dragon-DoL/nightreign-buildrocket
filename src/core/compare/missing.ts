@@ -1,4 +1,4 @@
-import { type Build, type RelicSpec, specKey } from '../builds/builds.ts';
+import { type Build, matchKey, type RelicSpec, specKey } from '../builds/builds.ts';
 import { relicName } from '../catalog/catalog.ts';
 
 /** One relic the pool lacks, with the builds it blocks. */
@@ -28,11 +28,11 @@ export interface MissingRelicsResult {
 
 export type ProgressCallback = (done: number, total: number) => void;
 
-/** Copies of each relic, keyed by `specKey`. */
+/** Copies of each relic, keyed by `matchKey` (look-alikes with other names count as one). */
 export function countSpecs(relics: Iterable<RelicSpec>): Map<string, number> {
   const counts = new Map<string, number>();
   for (const relic of relics) {
-    const key = specKey(relic);
+    const key = matchKey(relic);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return counts;
@@ -50,7 +50,7 @@ export function relicsOfBuilds(builds: Build[]): RelicSpec[] {
     const inBuild = new Map<string, { spec: RelicSpec; count: number }>();
     for (const relic of build.relics) {
       if (!relic) continue;
-      const key = specKey(relic);
+      const key = matchKey(relic);
       const entry = inBuild.get(key) ?? { spec: relic, count: 0 };
       entry.count++;
       inBuild.set(key, entry);
@@ -64,7 +64,8 @@ export function relicsOfBuilds(builds: Build[]): RelicSpec[] {
 
 /**
  * Which relics `pool` lacks to make every one of `builds`. Relics are matched
- * by exact content (item, effects and curses: `specKey`). One relic can sit
+ * by what they do (color, normal / deep, effects and curses: `matchKey`), not by
+ * name or icon: two relics rolled the same are interchangeable. One relic can sit
  * in several presets, so the copies needed per relic is the maximum used by
  * any single build, not the sum.
  */
@@ -81,7 +82,7 @@ export function findMissingRelics(
     const used = new Map<string, { spec: RelicSpec; count: number }>();
     for (const relic of build.relics) {
       if (!relic) continue;
-      const key = specKey(relic);
+      const key = matchKey(relic);
       const entry = used.get(key) ?? { spec: relic, count: 0 };
       entry.count++;
       used.set(key, entry);

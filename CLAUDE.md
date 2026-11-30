@@ -57,8 +57,10 @@ reusable modules:
   (no classes, no `bigint`, no `Map`). See `src/core/save/types.ts`.
 - Exported JSON formats carry `format` + `version` fields (see `builds-json.ts`).
   Bump the version on breaking changes and keep reading old versions.
-- Relics are matched across saves by **content** (`RelicSpec`/`specKey`), never
-  by handle: handles only mean something inside one save.
+- Relics are matched across saves by **content**, never by handle: handles only
+  mean something inside one save. `specKey` = exact item + effects + curses;
+  `matchKey` = what the relic does (color, normal/deep, effects + curses, any
+  order), so look-alikes with another name/icon count as the same relic (Relics Diff).
 - Platform support: new save platforms are a new `ContainerReader` producing
   entries in the PC decrypted layout (`src/core/save/container.ts`).
 

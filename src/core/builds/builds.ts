@@ -1,3 +1,4 @@
+import { catalog } from '../catalog/catalog.ts';
 import type { CharacterSlot, Relic, SaveFile } from '../save/types.ts';
 
 /**
@@ -32,6 +33,23 @@ export const specKey = (spec: RelicSpec): string =>
   `${spec.itemId}|${spec.effects.map((e) => e ?? '-').join(',')}|${spec.curses
     .map((c) => c ?? '-')
     .join(',')}`;
+
+/**
+ * Key for relics that are the same in play: same color, same kind (normal / deep), same effects
+ * with the same curses, whatever the relic's name and icon. Effect order doesn't matter and alias
+ * ids count as the effect they copy. Relics missing from the catalog fall back to their item id.
+ */
+export function matchKey(spec: RelicSpec): string {
+  const c = catalog();
+  const info = c.relic(spec.itemId);
+  const kind = info ? `${info.deep ? 'deep' : 'normal'}:${info.color}` : `item:${spec.itemId}`;
+  const id = (x: number | null | undefined) => (x == null ? '-' : String(c.canonicalEffect(x)));
+  const pairs = spec.effects
+    .map((e, i) => (e == null && spec.curses[i] == null ? null : `${id(e)}/${id(spec.curses[i])}`))
+    .filter((p): p is string => p !== null)
+    .sort();
+  return `${kind}|${pairs.join(',')}`;
+}
 
 export function extractCharacterBuilds(character: CharacterSlot): Build[] {
   const byHandle = new Map(character.relics.map((r) => [r.handle, r]));
