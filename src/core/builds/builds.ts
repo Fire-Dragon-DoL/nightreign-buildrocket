@@ -51,6 +51,15 @@ export function matchKey(spec: RelicSpec): string {
   return `${kind}|${pairs.join(',')}`;
 }
 
+/** The nightfarers that have builds, with how many each, in game order (Wylder first). */
+export function buildHeroes(builds: Build[]): { heroId: number; count: number }[] {
+  const counts = new Map<number, number>();
+  for (const b of builds) counts.set(b.heroId, (counts.get(b.heroId) ?? 0) + 1);
+  return [...counts]
+    .map(([heroId, count]) => ({ heroId, count }))
+    .sort((a, b) => a.heroId - b.heroId);
+}
+
 export function extractCharacterBuilds(character: CharacterSlot): Build[] {
   const byHandle = new Map(character.relics.map((r) => [r.handle, r]));
   return [...character.presets]

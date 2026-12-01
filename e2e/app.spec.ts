@@ -35,9 +35,9 @@ async function writeSyntheticSave(): Promise<string> {
           relics: [RELIC, null, null, null, null, null],
         },
         {
-          heroId: 1,
+          heroId: 4,
           name: 'Other B',
-          vesselId: 1001,
+          vesselId: 4000,
           relics: [null, null, null, null, null, null],
         },
       ],
@@ -94,6 +94,13 @@ test('switches between characters', async ({ page }) => {
   await expect(page.getByTestId('build')).toHaveCount(2);
   await expect(page.getByTestId('build-table')).toContainText('Other A');
   await expect(page.getByTestId('build-table')).not.toContainText('Test Build');
+  // Filter by nightfarer: only the Duchess build.
+  await page.getByTestId('hero-filter').selectOption({ label: 'Duchess · 1' });
+  await expect(page.getByTestId('build')).toHaveCount(1);
+  await expect(page.getByTestId('build-table')).toContainText('Other B');
+  await expect(page.getByTestId('hero-shown')).toHaveText('Showing 1 of 2 builds');
+  await page.getByTestId('hero-filter').selectOption({ label: 'All · 2 builds' });
+  await expect(page.getByTestId('build')).toHaveCount(2);
   // The export choice follows the viewed character until changed.
   await expect(page.getByTestId('export-character')).toHaveValue('slot:2');
 });

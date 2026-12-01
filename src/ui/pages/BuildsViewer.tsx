@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { buildHeroes } from '../../core/builds/builds.ts';
+import { heroName } from '../../core/catalog/catalog.ts';
 import { isAbortError } from '../../storage/files.ts';
 import { BuildTable } from '../components/BuildTable.tsx';
 import { exportBuildsFile } from '../primary/exportBuilds.ts';
@@ -12,6 +14,12 @@ export function BuildsViewer() {
   const { characters, selected } = source;
   const [message, setMessage] = useState<string | null>(null);
   const [exportKey, setExportKey] = useState<string | null>(null);
+  // Nightfarer filter; kept when switching characters, ignored where that nightfarer has no builds.
+  const [hero, setHero] = useState<number | null>(null);
+  const builds = selected?.builds ?? [];
+  const heroes = buildHeroes(builds);
+  const shownHero = heroes.some((h) => h.heroId === hero) ? hero : null;
+  const shown = shownHero === null ? builds : builds.filter((b) => b.heroId === shownHero);
 
   const exportChoice = exportKey ?? selected?.key ?? ALL;
   const exported =
@@ -48,6 +56,28 @@ export function BuildsViewer() {
       {selected && (
         <section className="builds-section">
           <div className="toolbar">
+            {heroes.length > 1 && (
+              <label className="field">
+                <span>Nightfarer</span>
+                <select
+                  data-testid="hero-filter"
+                  value={shownHero ?? ''}
+                  onChange={(e) => setHero(e.target.value === '' ? null : Number(e.target.value))}
+                >
+                  <option value="">All · {builds.length} builds</option>
+                  {heroes.map((h) => (
+                    <option key={h.heroId} value={h.heroId}>
+                      {heroName(h.heroId)} · {h.count}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {shownHero !== null && (
+              <span className="muted" data-testid="hero-shown">
+                Showing {shown.length} of {builds.length} builds
+              </span>
+            )}
             <div className="toolbar__spacer" />
             <label className="field">
               <span>Export</span>
@@ -68,7 +98,7 @@ export function BuildsViewer() {
               Export builds (.jsl2)
             </button>
           </div>
-          <BuildTable builds={selected.builds} />
+          <BuildTable builds={shown} />
         </section>
       )}
     </>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CharacterSlot } from '../save/types.ts';
-import { extractCharacterBuilds, specKey } from './builds.ts';
+import { type Build, buildHeroes, extractCharacterBuilds, specKey } from './builds.ts';
 import { BuildsDocumentError, parseBuildsDocument, toBuildsDocument } from './builds-json.ts';
 
 const character: CharacterSlot = {
@@ -176,5 +176,23 @@ describe('builds JSON document', () => {
   ])('rejects %s', (json, message) => {
     expect(() => parseBuildsDocument(json)).toThrow(BuildsDocumentError);
     expect(() => parseBuildsDocument(json)).toThrow(message);
+  });
+});
+
+describe('buildHeroes', () => {
+  it('counts builds per nightfarer, in game order', () => {
+    const b = (heroId: number): Build => ({
+      character: 'c',
+      heroId,
+      name: '',
+      vesselId: 0,
+      relics: [],
+    });
+    expect(buildHeroes([b(4), b(1), b(4), b(9)])).toEqual([
+      { heroId: 1, count: 1 },
+      { heroId: 4, count: 2 },
+      { heroId: 9, count: 1 },
+    ]);
+    expect(buildHeroes([])).toEqual([]);
   });
 });
