@@ -46,7 +46,9 @@ describe('loadBuildsOrSave', () => {
     );
     const file = await loadBuildsOrSave(encode(`﻿  ${JSON.stringify(doc)}`));
     expect(file.kind).toBe('builds');
-    expect(file.characters).toEqual([{ ...chars[0], key: 'json:Alice', label: 'Alice' }]);
+    expect(file.characters).toEqual([
+      { ...chars[0], key: 'json:Alice', label: 'Alice', favorites: null },
+    ]);
   });
 
   it('marks inventory as unknown for builds files without one', async () => {

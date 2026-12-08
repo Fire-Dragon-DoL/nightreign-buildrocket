@@ -1230,3 +1230,173 @@ tr.need-row--drop-below > td {
 .import-panel__all {
   border-bottom: 1px solid var(--line);
 }
+
+/* Builder: relic pool of several saves. */
+.pool {
+  margin: 0.5rem 0 0.75rem;
+}
+
+.pool__drop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.75rem;
+  align-items: baseline;
+  padding: 0.6rem 0.8rem;
+  border: 2px dashed var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.pool__drop:hover,
+.pool__drop--over {
+  border-color: var(--accent);
+}
+
+.pool__list {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.pool__entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.8rem;
+  padding: 0.25rem 0.5rem;
+  background: var(--panel);
+  border-radius: var(--radius);
+}
+
+.pool__remove {
+  padding: 0 0.35rem;
+}
+
+.pool__exclude {
+  white-space: nowrap;
+}
+
+/* Builder: search (AND groups of OR effects) and relic lists. */
+.relic-search {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.4rem 0;
+  justify-items: start;
+}
+
+.relic-search__row,
+.relic-search__group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+}
+
+.relic-search__text {
+  min-width: 18rem;
+}
+
+.relic-search__op {
+  font-weight: 600;
+  color: var(--accent);
+  min-width: 2.5rem;
+}
+
+.relic-search .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.chip__toggle {
+  font-size: 0.75rem;
+  padding: 0 0.3rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.relic-list {
+  border-collapse: collapse;
+  white-space: nowrap;
+}
+
+.relic-list td {
+  padding: 0.3rem 0.5rem;
+  vertical-align: top;
+  border-top: 1px solid var(--line);
+}
+
+.relic-list__row--on td {
+  background: var(--panel-2);
+}
+
+.relic-list__star {
+  color: var(--accent);
+}
+
+/* Builder: chalice with clickable slots. */
+.builder-trad__body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.builder-trad__body > .chalice {
+  flex: 0 1 auto;
+}
+
+.builder-trad__picker {
+  flex: 1 1 32rem;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.builder-trad__picker h3,
+.builder-first h3,
+.builder-export h3 {
+  margin: 0.2rem 0;
+}
+
+.chalice__pick {
+  min-width: 2.2rem;
+  padding: 0.1rem 0.3rem;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.chalice__slot--active td {
+  background: var(--panel-2);
+}
+
+.chalice__slot--active .chalice__pick {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+
+.builder-first__fit {
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
+  justify-items: start;
+}
+
+.builder-first__picked,
+.builder-first__fits,
+.builder-first__picker,
+.builder-export {
+  margin: 0.75rem 0;
+  overflow-x: auto;
+}
+
+.builder-export__list {
+  margin: 0.3rem 0 0.6rem;
+  padding-left: 1.2rem;
+}

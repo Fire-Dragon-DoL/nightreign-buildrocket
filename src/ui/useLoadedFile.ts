@@ -6,7 +6,7 @@ import { saveWorker } from '../worker/client.ts';
 export type LoadState =
   | { status: 'idle' }
   | { status: 'loading'; fileName: string }
-  | { status: 'loaded'; fileName: string; file: LoadedFile; ms: number }
+  | { status: 'loaded'; fileName: string; file: LoadedFile; ms: number; lastModified: number }
   | { status: 'error'; fileName: string; message: string };
 
 export interface FileSource {
@@ -52,7 +52,13 @@ export function createFileSource(): FileSourceStore {
     try {
       const { file: loaded, ms } = await saveWorker.loadFile(await file.arrayBuffer());
       if (run !== latest) return;
-      state = { status: 'loaded', fileName: file.name, file: loaded, ms };
+      state = {
+        status: 'loaded',
+        fileName: file.name,
+        file: loaded,
+        ms,
+        lastModified: file.lastModified,
+      };
     } catch (err) {
       if (run !== latest) return;
       state = {

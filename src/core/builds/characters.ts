@@ -17,6 +17,8 @@ export interface CharacterData {
   builds: Build[];
   /** Owned relics; null when the file does not say (builds JSON without inventories). */
   relics: RelicSpec[] | null;
+  /** In-game favorite star of each owned relic (same order); null when unknown (builds files). */
+  favorites: boolean[] | null;
 }
 
 export function charactersFromSave(save: SaveFile): CharacterData[] {
@@ -26,6 +28,7 @@ export function charactersFromSave(save: SaveFile): CharacterData[] {
     name: c.name,
     builds: extractCharacterBuilds(c),
     relics: c.relics.map(toSpec),
+    favorites: c.relics.map((r) => r.favorite),
   }));
 }
 
@@ -41,6 +44,7 @@ export function charactersFromDocument(doc: ParsedBuilds): CharacterData[] {
         name,
         builds: [],
         relics: null,
+        favorites: null,
       };
       byName.set(name, character);
     }

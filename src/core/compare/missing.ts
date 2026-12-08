@@ -39,6 +39,22 @@ export function countSpecs(relics: Iterable<RelicSpec>): Map<string, number> {
 }
 
 /**
+ * Indices of `relics` that `owned` doesn't already have, counting copies: a relic another pool has
+ * twice is skipped twice, a third copy is kept. Same matching as Relics Diff (`matchKey`).
+ * Consumes `owned` (the counts go down as copies are matched).
+ */
+export function beyondOwned(relics: RelicSpec[], owned: Map<string, number>): number[] {
+  const kept: number[] = [];
+  relics.forEach((relic, i) => {
+    const key = matchKey(relic);
+    const have = owned.get(key) ?? 0;
+    if (have > 0) owned.set(key, have - 1);
+    else kept.push(i);
+  });
+  return kept;
+}
+
+/**
  * The smallest relic collection that can make every build: each relic as many
  * times as the build using it most needs it. Used as the pool when a builds
  * file carries no inventory (relics can be shared between presets in game,

@@ -10,7 +10,7 @@ const isFileHandle = (h: FileSystemHandle | null | undefined): h is FileSystemFi
  * Drag a save (or .jsl2) and a plan (.rnp) together anywhere on the page: a page-wide drop zone
  * appears (only for two files) and loads each into the header (Primary Save File, Relic Needs Plan).
  */
-export function WindowDrop() {
+export function WindowDrop({ disabled = false }: { disabled?: boolean }) {
   const [active, setActive] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const depth = useRef(0);
@@ -78,7 +78,7 @@ export function WindowDrop() {
 
   return (
     <>
-      {active && (
+      {active && !disabled && (
         // A drop target only: the header's drop zones open the same files by click or keyboard.
         // biome-ignore lint/a11y/noStaticElementInteractions: drop target
         <div

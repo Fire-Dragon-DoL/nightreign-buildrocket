@@ -1,3 +1,4 @@
+import { Builder } from './pages/Builder.tsx';
 import { BuildsViewer } from './pages/BuildsViewer.tsx';
 import { MissingRelics } from './pages/MissingRelics.tsx';
 import { NeedsConfig } from './pages/NeedsConfig.tsx';
@@ -10,6 +11,7 @@ import { WindowDrop } from './WindowDrop.tsx';
 
 const MENU: { route: Route; label: string }[] = [
   { route: 'builds', label: 'Builds Viewer' },
+  { route: 'builder', label: 'Builder' },
   { route: 'missing', label: 'Relics Diff' },
   { route: 'sell', label: 'Sell Planner' },
   { route: 'picks', label: 'Secondary Pool Picks' },
@@ -19,7 +21,8 @@ export function App() {
   const route = useHashRoute();
   return (
     <main className="app">
-      <WindowDrop />
+      {/* The Builder takes several saves at once in its own drop area. */}
+      <WindowDrop disabled={route === 'builder'} />
       <header className="app__header">
         <h1>Nightreign Buildrocket</h1>
         <nav className="menu" aria-label="Pages">
@@ -54,6 +57,9 @@ export function App() {
       {/* Pages stay mounted (just hidden) so loaded files survive switching pages. */}
       <div className="page" hidden={route !== 'builds'}>
         <BuildsViewer />
+      </div>
+      <div className="page" hidden={route !== 'builder'}>
+        <Builder />
       </div>
       <div className="page" hidden={route !== 'missing'}>
         <MissingRelics />

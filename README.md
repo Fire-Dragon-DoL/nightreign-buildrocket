@@ -16,7 +16,8 @@ no install, and your save never leaves your computer.
    and get a list of relics that are safe to sell.
 
 Status: all three work: Builds Viewer, Relics Diff and Sell Planner, plus
-Secondary Pool Picks (relics worth bringing over from another pool).
+Secondary Pool Picks (relics worth bringing over from another pool) and the
+Builder (make builds from the relics of one or more saves).
 
 ## Using it
 
@@ -37,11 +38,27 @@ and a plan (`.rnp`) together anywhere on the page to load both at once.
 
 **Relics Diff:** the builds come from the Primary Save File; open the save (or
 `.jsl2`) whose relics you will use as _Secondary Save File_ and pick its
-character. Relics match only when identical
-(same relic, effects and curses). A relic can sit in several presets, so it is
+character. Relics match when they do the same thing (same color, normal or
+Deep of Night, effects and curses), whatever their name or icon. A relic can sit in several presets, so it is
 needed as many times as the single build using it most needs it. Each missing
 relic lists the builds it blocks; untick builds you don't care about. _Export
 CSV_ writes the list with names and ids (UTF-8, opens in Excel).
+
+**Builder:** make builds from the relics of one or more saves. The Primary Save
+File joins the relic pool by itself; drop more saves on the pool (each shows
+its name and modified time; ✕ removes it). Tick _exclude identical relics_ on a
+save derived from the ones above it (an older or newer copy of the same save):
+relics the pool already has are skipped copy for copy, matched like Relics
+Diff. _Traditional_: pick the nightfarer, the chalice, then click a slot and
+choose a relic; only relics of the slot's kind and color are offered. Search by
+up to 3 effects that must all be on the relic (AND), each with alternatives
+(OR, e.g. Physical Attack Up or Affinity Attack Power), by text, or favorites
+(★ in game) only. An effect counts at its level or higher unless set to
+_only_. _Relics-first_: pick the nightfarer and up to 3 normal + 3 Deep of
+Night relics; the Builder shows the chalices that hold them all, or the ones
+that hold the most and which relics don't fit, and _Open in Traditional_
+finishes one. Finished builds go to an export list saved as a `.jsl2` builds
+file.
 
 **Relic needs plan and Needs Config:** one plan (`.rnp`) says what you want to
 keep, for the whole app. The bar at the top of every page shows the open plan,
