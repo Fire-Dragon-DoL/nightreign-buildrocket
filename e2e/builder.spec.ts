@@ -146,7 +146,12 @@ test('pools several saves, builds a chalice slot by slot and from chosen relics'
   const picker = first.locator('.builder-first__picker');
   await picker.getByTestId('search-text').fill('physical');
   await expect(picker.getByTestId('relic-row')).toHaveCount(2);
+  // Outlines show what still fits a chalice with the picks (none before the first pick).
+  const rows = picker.getByTestId('relic-row');
+  await expect(picker.locator('.relic-list__row--fits')).toHaveCount(0);
   await picker.getByTestId('relic-action').nth(0).click();
+  await expect(rows.nth(0)).not.toHaveClass(/relic-list__row--fits/); // picked
+  await expect(rows.nth(1)).toHaveClass(/relic-list__row--fits/); // deep red: Urn has deep red
   await picker.getByTestId('relic-action').nth(1).click();
   await expect(first.getByTestId('first-counts')).toHaveText(
     'Picked: 1/3 normal · 1/3 Deep of Night',

@@ -106,3 +106,26 @@ export function nextEmptySlot(slots: (string | null)[], from: number): number | 
   }
   return null;
 }
+
+/**
+ * Test for relics that could join `picked` with all of them still fitting one chalice of the
+ * nightfarer. Only a relic's kind and color matter, so each combination is worked out once.
+ */
+export function stillFits(picked: PoolRelic[], heroId: number): (relic: PoolRelic) => boolean {
+  const vessels = vesselsFor(heroId);
+  const known = new Map<string, boolean>();
+  const ids = new Set(picked.map((r) => r.id));
+  return (relic) => {
+    if (ids.has(relic.id)) return false;
+    const kind = picked.filter((r) => r.deep === relic.deep).length;
+    if (kind >= SLOTS_PER_KIND) return false;
+    const key = `${relic.deep}:${relic.color}`;
+    let fits = known.get(key);
+    if (fits === undefined) {
+      const all = [...picked, relic];
+      fits = vessels.some((v) => fitVessel(all, v).placed === all.length);
+      known.set(key, fits);
+    }
+    return fits;
+  };
+}

@@ -14,6 +14,7 @@ export function RelicList({
   sourceName,
   action,
   isOn,
+  isOutlined,
   disabled,
   onClick,
   empty,
@@ -24,6 +25,8 @@ export function RelicList({
   action: (relic: PoolRelic) => string;
   /** Highlight (e.g. already picked). */
   isOn?: (relic: PoolRelic) => boolean;
+  /** Outline (e.g. would still fit a chalice with the picked ones). */
+  isOutlined?: (relic: PoolRelic) => boolean;
   /** Why the button is off, or null when it's on. */
   disabled?: (relic: PoolRelic) => string | null;
   onClick: (relic: PoolRelic) => void;
@@ -40,7 +43,14 @@ export function RelicList({
             return (
               <tr
                 key={relic.id}
-                className={isOn?.(relic) ? 'relic-list__row--on' : undefined}
+                className={
+                  [
+                    isOn?.(relic) && 'relic-list__row--on',
+                    isOutlined?.(relic) && 'relic-list__row--fits',
+                  ]
+                    .filter(Boolean)
+                    .join(' ') || undefined
+                }
                 data-testid="relic-row"
               >
                 <td>

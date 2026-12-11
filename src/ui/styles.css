@@ -1445,3 +1445,16 @@ tr.need-row--drop-below > td {
   background: var(--panel-2);
   color: var(--accent);
 }
+
+/* Relics-first: relics that would still fit a chalice with the picked ones. */
+.relic-list__row--fits {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+
+.relic-list__legend {
+  padding: 0 0.3rem;
+  border: 2px solid var(--green);
+  border-radius: var(--radius);
+  color: var(--text);
+}

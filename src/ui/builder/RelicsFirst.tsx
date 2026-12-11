@@ -1,6 +1,12 @@
 import { useMemo, useState } from 'react';
 import { emptySearch, relicMatcher } from '../../core/builder/filter.ts';
-import { bestFits, fitVessels, SLOTS_PER_KIND, type VesselFit } from '../../core/builder/fit.ts';
+import {
+  bestFits,
+  fitVessels,
+  SLOTS_PER_KIND,
+  stillFits,
+  type VesselFit,
+} from '../../core/builder/fit.ts';
 import type { PoolRelic } from '../../core/builder/pool.ts';
 import { catalog, HEROES, heroName, relicName } from '../../core/catalog/catalog.ts';
 import type { EffectIndex } from '../../core/sell/effects.ts';
@@ -73,6 +79,9 @@ export function RelicsFirst({
   // 11 chalices × at most 6 relics: cheap enough to work out on every render.
   const fits = state.heroId === null || picked.length === 0 ? [] : fitVessels(picked, state.heroId);
   const best = bestFits(fits);
+  // Outline the relics that could join the picks with all still fitting one chalice.
+  const fitsWithPicks =
+    state.heroId !== null && picked.length > 0 ? stillFits(picked, state.heroId) : undefined;
   const allFit = best[0]?.placed === picked.length;
   const shown = showAll ? fits : best;
 
@@ -198,12 +207,20 @@ export function RelicsFirst({
         <RelicSearchBar search={search} onChange={setSearch} index={index} />
         <p className="muted" data-testid="first-count">
           {offered.length} relic{offered.length === 1 ? '' : 's'}
+          {fitsWithPicks && (
+            <>
+              {' · '}
+              <span className="relic-list__legend">outlined</span> = still fits a chalice with the
+              relics picked
+            </>
+          )}
         </p>
         <RelicList
           relics={offered}
           sourceName={sourceName}
           action={(r) => (state.picked.includes(r.id) ? 'Remove' : 'Pick')}
           isOn={(r) => state.picked.includes(r.id)}
+          {...(fitsWithPicks ? { isOutlined: fitsWithPicks } : {})}
           disabled={full}
           onClick={toggle}
           empty={relics.length === 0 ? 'The pool is empty: add saves above.' : 'No relic matches.'}

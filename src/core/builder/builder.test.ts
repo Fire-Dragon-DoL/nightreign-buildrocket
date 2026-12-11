@@ -10,7 +10,7 @@ import {
   termLevelText,
   termMatches,
 } from './filter.ts';
-import { bestFits, fitVessel, fitVessels, vesselsFor } from './fit.ts';
+import { bestFits, fitVessel, fitVessels, stillFits, vesselsFor } from './fit.ts';
 import { buildPool, type PoolRelic } from './pool.ts';
 
 const index = buildEffectIndex();
@@ -206,5 +206,24 @@ describe('chalice fitting', () => {
     expect(bestFits(fits).map((f) => f.vesselId)).toEqual([19001]);
     const two = bestFits(fitVessels([...chosen, relic('y', false, RelicColor.Yellow)], 1));
     expect(two.every((f) => f.placed === two[0]?.placed)).toBe(true);
+  });
+
+  it('tells which relics could join the picks and still all fit one chalice', () => {
+    // Same answer as fitting all of them (without hard-coding which chalices have which slots).
+    const picked = [relic('b1', false, RelicColor.Blue), relic('b2', false, RelicColor.Blue)];
+    const test = stillFits(picked, 1);
+    for (const candidate of [
+      relic('b3', false, RelicColor.Blue),
+      relic('r', false, RelicColor.Red),
+      relic('d', true, RelicColor.Green),
+    ]) {
+      const all = [...picked, candidate];
+      const expected = fitVessels(all, 1)[0]?.placed === all.length;
+      expect(test(candidate)).toBe(expected);
+    }
+    // Already picked, or a 4th of its kind: never.
+    expect(test(picked[0] as PoolRelic)).toBe(false);
+    const three = [...picked, relic('y', false, RelicColor.Yellow)];
+    expect(stillFits(three, 1)(relic('r2', false, RelicColor.Red))).toBe(false);
   });
 });
