@@ -1,7 +1,7 @@
 import { type EffectTerm, MAX_GROUPS, type RelicSearch } from '../../core/builder/filter.ts';
 import { effectName } from '../../core/catalog/catalog.ts';
 import type { EffectIndex } from '../../core/sell/effects.ts';
-import { EffectPicker } from '../sell/controls.tsx';
+import { EffectSearch } from './EffectSearch.tsx';
 
 /**
  * Search relics: up to 3 effect groups that must all be on the relic (AND); within a group any
@@ -103,7 +103,7 @@ export function RelicSearchBar({
               </button>
             </span>
           ))}
-          <EffectPicker
+          <EffectSearch
             index={index}
             placeholder={group.length === 0 ? 'Add an effect…' : '… or another effect'}
             testId="search-effect"

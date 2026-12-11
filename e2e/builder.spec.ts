@@ -97,7 +97,19 @@ test('pools several saves, builds a chalice slot by slot and from chosen relics'
   await trad.getByTestId('trad-vessel').selectOption({ label: "[Wylder] Wylder's Urn" });
   await expect(trad.getByTestId('trad-slot-title')).toHaveText('Relic for the normal red slot 1');
   await expect(trad.getByTestId('trad-count')).toHaveText('2 relics fit this slot');
-  await trad.getByTestId('search-effect').fill(`x #7001400`); // Physical Attack Up, any level
+  // The effect box suggests as you type (any words, anywhere in the name); ▾ lists them all.
+  const effectBox = trad.getByTestId('search-effect');
+  await trad.getByTestId('search-effect-all').click();
+  await expect(trad.getByTestId('effect-option').first()).toBeVisible();
+  await effectBox.press('Escape');
+  await expect(trad.getByTestId('effect-option')).toHaveCount(0);
+  await effectBox.pressSequentially('attack physical');
+  await trad
+    .getByTestId('effect-option')
+    .filter({ hasText: /^Physical Attack Up · normal$/ })
+    .click(); // Physical Attack Up (+0): any level
+  await expect(trad.getByTestId('search-term')).toHaveText(/Physical Attack Up/);
+  await expect(effectBox).toHaveValue('');
   await expect(trad.getByTestId('trad-count')).toHaveText('1 relic fits this slot');
   await trad.getByTestId('relic-action').click();
   await expect(trad.getByTestId('trad-slot-title')).toHaveText('Relic for the normal red slot 2');

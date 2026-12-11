@@ -1400,3 +1400,48 @@ tr.need-row--drop-below > td {
   margin: 0.3rem 0 0.6rem;
   padding-left: 1.2rem;
 }
+
+/* Builder: effect search box with its own suggestion list. */
+.effect-search {
+  position: relative;
+  display: inline-flex;
+}
+
+.effect-search__input {
+  min-width: 22rem;
+}
+
+.effect-search__toggle {
+  padding: 0 0.45rem;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.effect-search__list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  min-width: 100%;
+  max-height: 20rem;
+  overflow-y: auto;
+  margin: 2px 0 0;
+  padding: 0.2rem 0;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 35%);
+}
+
+.effect-search__list > div {
+  padding: 0.2rem 0.6rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.effect-search__option--active {
+  background: var(--panel-2);
+  color: var(--accent);
+}

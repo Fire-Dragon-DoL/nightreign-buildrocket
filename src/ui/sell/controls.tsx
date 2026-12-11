@@ -132,7 +132,12 @@ export function EffectName({ meta, id }: { meta: EffectMeta | undefined; id: num
   );
 }
 
-const TIER_LABELS = { normal: 'normal', deep: 'deep', special: 'unique', curse: 'curse' } as const;
+export const TIER_LABELS = {
+  normal: 'normal',
+  deep: 'deep',
+  special: 'unique',
+  curse: 'curse',
+} as const;
 
 /** Type to search any effect, pick it from the list. */
 export function EffectPicker({
