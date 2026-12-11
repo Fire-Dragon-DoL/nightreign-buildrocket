@@ -8,8 +8,16 @@ import {
   type VesselFit,
 } from '../../core/builder/fit.ts';
 import type { PoolRelic } from '../../core/builder/pool.ts';
-import { catalog, HEROES, heroName, relicName } from '../../core/catalog/catalog.ts';
+import {
+  catalog,
+  HEROES,
+  heroName,
+  RELIC_COLOR_NAMES,
+  RelicColor,
+  relicName,
+} from '../../core/catalog/catalog.ts';
 import type { EffectIndex } from '../../core/sell/effects.ts';
+import { colorClass } from '../components/RelicParts.tsx';
 import { ChaliceView } from './ChaliceView.tsx';
 import { RelicList } from './RelicList.tsx';
 import { RelicSearchBar } from './RelicSearchBar.tsx';
@@ -23,6 +31,7 @@ export interface RelicsFirstState {
 export const emptyRelicsFirst = (): RelicsFirstState => ({ heroId: null, picked: [] });
 
 const HERO_IDS = Object.keys(HEROES).map(Number);
+const PICKABLE_COLORS = [RelicColor.Red, RelicColor.Blue, RelicColor.Yellow, RelicColor.Green];
 type Kind = 'all' | 'normal' | 'deep';
 
 /**
@@ -50,6 +59,9 @@ export function RelicsFirst({
   const [search, setSearch] = useState(emptySearch);
   const [kind, setKind] = useState<Kind>('all');
   const [showAll, setShowAll] = useState(false);
+  // Colors shown (none ticked = every color).
+  const [colors, setColors] = useState<RelicColor[]>([]);
+  const [onlyFitting, setOnlyFitting] = useState(false);
 
   const picked = state.picked
     .map((id) => relicOf(id))
@@ -58,9 +70,6 @@ export function RelicsFirst({
   const deep = picked.length - normal;
 
   const matches = useMemo(() => relicMatcher(search, index), [search, index]);
-  const offered = relics.filter(
-    (r) => (kind === 'all' || r.deep === (kind === 'deep')) && matches(r),
-  );
 
   const toggle = (relic: PoolRelic) =>
     setState((s) => ({
@@ -82,6 +91,13 @@ export function RelicsFirst({
   // Outline the relics that could join the picks with all still fitting one chalice.
   const fitsWithPicks =
     state.heroId !== null && picked.length > 0 ? stillFits(picked, state.heroId) : undefined;
+  const offered = relics.filter(
+    (r) =>
+      (kind === 'all' || r.deep === (kind === 'deep')) &&
+      (colors.length === 0 || (r.color !== undefined && colors.includes(r.color))) &&
+      (!onlyFitting || !fitsWithPicks || fitsWithPicks(r)) &&
+      matches(r),
+  );
   const allFit = best[0]?.placed === picked.length;
   const shown = showAll ? fits : best;
 
@@ -203,6 +219,39 @@ export function RelicsFirst({
               {k === 'all' ? 'All' : k === 'normal' ? 'Normal' : 'Deep of Night'}
             </button>
           ))}
+          <span className="toolbar__gap" />
+          {PICKABLE_COLORS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              className={`tabs__item color-filter color-filter--${colorClass(c)}`}
+              aria-pressed={colors.includes(c)}
+              title={`Show ${RELIC_COLOR_NAMES[c].toLowerCase()} relics (none on = every color)`}
+              data-testid={`first-color-${RELIC_COLOR_NAMES[c].toLowerCase()}`}
+              onClick={() =>
+                setColors((list) => (list.includes(c) ? list.filter((x) => x !== c) : [...list, c]))
+              }
+            >
+              {RELIC_COLOR_NAMES[c]}
+            </button>
+          ))}
+          <label
+            className="first-only-fitting"
+            title={
+              fitsWithPicks
+                ? 'Hide relics that would stop your picks from fitting one chalice'
+                : 'Choose a nightfarer and pick a relic first'
+            }
+          >
+            <input
+              type="checkbox"
+              data-testid="first-only-fitting"
+              checked={onlyFitting}
+              disabled={!fitsWithPicks}
+              onChange={(e) => setOnlyFitting(e.target.checked)}
+            />{' '}
+            Only relics that still fit
+          </label>
         </div>
         <RelicSearchBar search={search} onChange={setSearch} index={index} />
         <p className="muted" data-testid="first-count">

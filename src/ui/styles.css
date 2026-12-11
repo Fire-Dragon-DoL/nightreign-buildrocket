@@ -1458,3 +1458,33 @@ tr.need-row--drop-below > td {
   border-radius: var(--radius);
   color: var(--text);
 }
+
+/* Relics-first: color filter buttons, each marked with its color. */
+button.color-filter {
+  border-left: 4px solid var(--line);
+}
+
+button.color-filter--red {
+  border-left-color: var(--red);
+}
+
+button.color-filter--blue {
+  border-left-color: var(--blue);
+}
+
+button.color-filter--yellow {
+  border-left-color: var(--yellow);
+}
+
+button.color-filter--green {
+  border-left-color: var(--green);
+}
+
+.toolbar__gap {
+  width: 0.75rem;
+}
+
+.first-only-fitting {
+  margin-left: 0.75rem;
+  white-space: nowrap;
+}

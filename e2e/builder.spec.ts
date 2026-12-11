@@ -144,6 +144,7 @@ test('pools several saves, builds a chalice slot by slot and from chosen relics'
   const first = page.getByTestId('relics-first');
   await first.getByTestId('first-hero').selectOption({ label: 'Wylder' });
   const picker = first.locator('.builder-first__picker');
+  await expect(picker.getByTestId('first-only-fitting')).toBeDisabled(); // nothing picked yet
   await picker.getByTestId('search-text').fill('physical');
   await expect(picker.getByTestId('relic-row')).toHaveCount(2);
   // Outlines show what still fits a chalice with the picks (none before the first pick).
@@ -152,6 +153,18 @@ test('pools several saves, builds a chalice slot by slot and from chosen relics'
   await picker.getByTestId('relic-action').nth(0).click();
   await expect(rows.nth(0)).not.toHaveClass(/relic-list__row--fits/); // picked
   await expect(rows.nth(1)).toHaveClass(/relic-list__row--fits/); // deep red: Urn has deep red
+  // Color filter: both relics are red.
+  await picker.getByTestId('first-color-blue').click();
+  await expect(rows).toHaveCount(0);
+  await picker.getByTestId('first-color-red').click(); // blue + red
+  await expect(rows).toHaveCount(2);
+  await picker.getByTestId('first-color-blue').click(); // red only
+  await expect(rows).toHaveCount(2);
+  // Only what still fits with the pick: the deep red (the picked one isn't listed).
+  await picker.getByTestId('first-only-fitting').check();
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Physical Attack Up +4');
+  await picker.getByTestId('first-only-fitting').uncheck();
   await picker.getByTestId('relic-action').nth(1).click();
   await expect(first.getByTestId('first-counts')).toHaveText(
     'Picked: 1/3 normal · 1/3 Deep of Night',
