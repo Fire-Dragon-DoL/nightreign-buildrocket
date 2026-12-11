@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import type { RelicSpec } from '../builds/builds.ts';
 import { catalog, RelicColor } from '../catalog/catalog.ts';
 import { buildEffectIndex } from '../sell/effects.ts';
-import { emptySearch, fitsSlot, type RelicSearch, relicMatcher, termMatches } from './filter.ts';
+import {
+  emptySearch,
+  fitsSlot,
+  type RelicSearch,
+  relicMatcher,
+  termLevelText,
+  termMatches,
+} from './filter.ts';
 import { bestFits, fitVessel, fitVessels, vesselsFor } from './fit.ts';
 import { buildPool, type PoolRelic } from './pool.ts';
 
@@ -25,6 +32,7 @@ const other = (deep: boolean, color: RelicColor, not: number): number => {
 const PHYS_0 = 7001400; // Physical Attack Up (+0)
 const PHYS_2 = 7001402;
 const MAGIC_2 = 7001502;
+const DEEP_PHYS_4 = 6001401; // Physical Attack Up +4 (deep)
 const spec = (itemId: number, effects: (number | null)[], curses: (number | null)[] = []) =>
   ({
     itemId,
@@ -100,19 +108,33 @@ describe('relic search', () => {
   const search = (patch: Partial<RelicSearch>) =>
     relicMatcher({ ...emptySearch(), ...patch }, index);
 
-  it('an effect matches its level or higher of the same family, or only it when exact', () => {
-    expect(termMatches({ id: PHYS_0 }, PHYS_2, index)).toBe(true);
-    expect(termMatches({ id: PHYS_2 }, PHYS_0, index)).toBe(false);
-    expect(termMatches({ id: PHYS_0, exact: true }, PHYS_2, index)).toBe(false);
-    expect(termMatches({ id: PHYS_0 }, MAGIC_2, index)).toBe(false);
+  const PHYS = 'Physical Attack Up';
+  const MAGIC = 'Magic Attack Power Up';
+
+  it('an effect matches every level of its family by default, normal and deep', () => {
+    for (const id of [PHYS_0, PHYS_2, DEEP_PHYS_4]) {
+      expect(termMatches({ family: PHYS }, id, index)).toBe(true);
+    }
+    expect(termMatches({ family: PHYS }, MAGIC_2, index)).toBe(false);
+  });
+
+  it('a level makes it "+N or higher", or "+N only" when exact', () => {
+    expect(termMatches({ family: PHYS, level: 1 }, PHYS_2, index)).toBe(true);
+    expect(termMatches({ family: PHYS, level: 1 }, PHYS_0, index)).toBe(false);
+    expect(termMatches({ family: PHYS, level: 1 }, DEEP_PHYS_4, index)).toBe(true);
+    expect(termMatches({ family: PHYS, level: 2, exact: true }, PHYS_2, index)).toBe(true);
+    expect(termMatches({ family: PHYS, level: 0, exact: true }, PHYS_2, index)).toBe(false);
+    expect(termLevelText({ family: PHYS })).toBe('any level');
+    expect(termLevelText({ family: PHYS, level: 1 })).toBe('+1 or higher');
+    expect(termLevelText({ family: PHYS, level: 1, exact: true })).toBe('+1 only');
   });
 
   it('groups are AND, terms in a group are OR', () => {
     const both = r([PHYS_2, MAGIC_2]);
     const phys = r([PHYS_2]);
-    const and = search({ groups: [[{ id: PHYS_0 }], [{ id: MAGIC_2 }]] });
+    const and = search({ groups: [[{ family: PHYS }], [{ family: MAGIC }]] });
     expect([and(both), and(phys)]).toEqual([true, false]);
-    const or = search({ groups: [[{ id: PHYS_0 }, { id: MAGIC_2 }]] });
+    const or = search({ groups: [[{ family: PHYS }, { family: MAGIC }]] });
     expect([or(both), or(phys), or(r([MAGIC_2]))]).toEqual([true, true, true]);
     expect(or(r([]))).toBe(false);
   });

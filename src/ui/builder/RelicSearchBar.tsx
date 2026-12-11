@@ -1,12 +1,16 @@
-import { type EffectTerm, MAX_GROUPS, type RelicSearch } from '../../core/builder/filter.ts';
-import { effectName } from '../../core/catalog/catalog.ts';
+import {
+  type EffectTerm,
+  MAX_GROUPS,
+  type RelicSearch,
+  termLevelText,
+} from '../../core/builder/filter.ts';
 import type { EffectIndex } from '../../core/sell/effects.ts';
 import { EffectSearch } from './EffectSearch.tsx';
 
 /**
  * Search relics: up to 3 effect groups that must all be on the relic (AND); within a group any
- * effect will do (OR). Each effect counts at its level or higher unless set to "only". Plus a text
- * search over names, effects and curses, and favorites only.
+ * effect will do (OR). An effect counts at every level unless its menu says "+N or higher" or
+ * "+N only". Plus a text search over names, effects and curses, and favorites only.
  */
 export function RelicSearchBar({
   search,
@@ -63,35 +67,23 @@ export function RelicSearchBar({
         <div key={g} className="relic-search__group" data-testid="search-group">
           <span className="relic-search__op">{g === 0 ? 'Has' : 'AND'}</span>
           {group.map((term, t) => (
-            <span
-              key={`${term.id}${term.exact ? '=' : ''}`}
-              className="chip"
-              data-testid="search-term"
-            >
+            <span key={term.family} className="chip" data-testid="search-term">
               {t > 0 && <span className="muted">or </span>}
-              {effectName(term.id)}
-              <button
-                type="button"
-                className="chip__toggle"
-                title={
-                  term.exact
-                    ? 'Only this level (click: this level or higher)'
-                    : 'This level or higher (click: only this level)'
-                }
-                data-testid="search-term-level"
-                onClick={() =>
+              {term.family}
+              <TermLevel
+                term={term}
+                index={index}
+                onChange={(next) =>
                   setGroup(
                     g,
-                    group.map((x, i) => (i === t ? { id: x.id, exact: !x.exact } : x)),
+                    group.map((x, i) => (i === t ? next : x)),
                   )
                 }
-              >
-                {term.exact ? 'only' : 'or higher'}
-              </button>
+              />
               <button
                 type="button"
                 className="chip__remove"
-                aria-label={`Remove ${effectName(term.id)}`}
+                aria-label={`Remove ${term.family}`}
                 onClick={() =>
                   setGroup(
                     g,
@@ -107,8 +99,8 @@ export function RelicSearchBar({
             index={index}
             placeholder={group.length === 0 ? 'Add an effect…' : '… or another effect'}
             testId="search-effect"
-            onPick={(id) => {
-              if (!group.some((x) => x.id === id)) setGroup(g, [...group, { id }]);
+            onPick={(family) => {
+              if (!group.some((x) => x.family === family)) setGroup(g, [...group, { family }]);
             }}
           />
           {search.groups.length > 1 && (
@@ -134,5 +126,57 @@ export function RelicSearchBar({
         </button>
       )}
     </div>
+  );
+}
+
+/** Which levels of an effect count: any (default), "+N or higher" or "+N only". */
+function TermLevel({
+  term,
+  index,
+  onChange,
+}: {
+  term: EffectTerm;
+  index: EffectIndex;
+  onChange: (term: EffectTerm) => void;
+}) {
+  const levels = [
+    ...new Set(
+      index
+        .family(term.family)
+        .filter((m) => m.tier !== 'curse')
+        .map((m) => m.level),
+    ),
+  ].sort((a, b) => a - b);
+  if (levels.length < 2) return null;
+  const value = term.level === undefined ? '' : `${term.level}${term.exact ? '=' : ''}`;
+  return (
+    <select
+      className="chip__level"
+      aria-label={`Levels of ${term.family}`}
+      title="Which levels count"
+      data-testid="search-term-level"
+      value={value}
+      onChange={(e) => {
+        const v = e.target.value;
+        onChange(
+          v === ''
+            ? { family: term.family }
+            : { family: term.family, level: Number.parseInt(v, 10), exact: v.endsWith('=') },
+        );
+      }}
+    >
+      <option value="">{termLevelText({ family: term.family })}</option>
+      {levels.map((l, i) => (
+        <optgroup key={l} label={`+${l}`}>
+          {/* "Or higher" from the lowest = any level; from the highest = only. */}
+          {i > 0 && i < levels.length - 1 && (
+            <option value={l}>{termLevelText({ family: term.family, level: l })}</option>
+          )}
+          <option value={`${l}=`}>
+            {termLevelText({ family: term.family, level: l, exact: true })}
+          </option>
+        </optgroup>
+      ))}
+    </select>
   );
 }

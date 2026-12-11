@@ -1,14 +1,27 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type { EffectIndex, EffectMeta } from '../../core/sell/effects.ts';
+import type { EffectIndex } from '../../core/sell/effects.ts';
 import { TIER_LABELS } from '../sell/controls.tsx';
+
+/** One suggestion: an effect family with every level it comes in. */
+interface FamilyOption {
+  family: string;
+  levels: number[];
+  /** "normal", "deep", "normal, deep", "unique". */
+  kinds: string;
+}
+
+/** "+0 to +2", "+3/+4" style range of a family's levels, or nothing for a single one. */
+export const levelRange = (levels: number[]): string =>
+  levels.length < 2 ? '' : `+${levels[0]} to +${levels[levels.length - 1]}`;
 
 /** Suggestions shown at once (the list scrolls; type more to narrow it). */
 const LIMIT = 60;
 
 /**
  * Effect search box with its own suggestion list (not the browser's datalist, which some Chrome
- * versions don't show). Typing shows effects whose name has every word typed, anywhere; ▾ shows
- * them all. Arrow keys move, Enter or a click picks, Escape closes. Curses are left out.
+ * versions don't show). Suggests effect families (all levels of an effect in one entry). Typing
+ * shows those whose name has every word typed, anywhere; ▾ shows them all. Arrow keys move, Enter
+ * or a click picks, Escape closes. Curses are left out.
  */
 export function EffectSearch({
   index,
@@ -17,7 +30,7 @@ export function EffectSearch({
   testId,
 }: {
   index: EffectIndex;
-  onPick: (id: number) => void;
+  onPick: (family: string) => void;
   placeholder: string;
   testId?: string;
 }) {
@@ -32,30 +45,37 @@ export function EffectSearch({
     if (open) list.current?.children[active]?.scrollIntoView({ block: 'nearest' });
   }, [open, active]);
 
-  // Normal effects first, then deep, then unique; by name, levels in order (+1 before +10).
-  const effects = useMemo(() => {
+  // Normal effects first, then deep, then unique; by name.
+  const families = useMemo(() => {
     const order = { normal: 0, deep: 1, special: 2, curse: 3 } as const;
-    return index
-      .all()
-      .filter((m) => m.tier !== 'curse')
-      .sort(
-        (a, b) =>
-          order[a.tier] - order[b.tier] ||
-          a.name.localeCompare(b.name, undefined, { numeric: true }),
-      );
+    const options: (FamilyOption & { order: number })[] = [];
+    for (const family of index.families()) {
+      const members = index.family(family).filter((m) => m.tier !== 'curse');
+      if (members.length === 0) continue;
+      const tiers = [...new Set(members.map((m) => m.tier))].sort((a, b) => order[a] - order[b]);
+      options.push({
+        family,
+        levels: [...new Set(members.map((m) => m.level))].sort((a, b) => a - b),
+        kinds: tiers.map((t) => TIER_LABELS[t]).join(', '),
+        order: Math.min(...tiers.map((t) => order[t])),
+      });
+    }
+    return options.sort(
+      (a, b) => a.order - b.order || a.family.localeCompare(b.family, undefined, { numeric: true }),
+    );
   }, [index]);
   const matches = useMemo(() => {
     const words = text.toLowerCase().split(/\s+/).filter(Boolean);
-    if (words.length === 0) return effects;
-    return effects.filter((m) => {
-      const name = m.name.toLowerCase();
+    if (words.length === 0) return families;
+    return families.filter((f) => {
+      const name = f.family.toLowerCase();
       return words.every((w) => name.includes(w));
     });
-  }, [effects, text]);
+  }, [families, text]);
   const shown = matches.slice(0, LIMIT);
 
-  const pick = (m: EffectMeta) => {
-    onPick(m.id);
+  const pick = (f: FamilyOption) => {
+    onPick(f.family);
     setText('');
     setOpen(false);
     setActive(0);
@@ -77,10 +97,11 @@ export function EffectSearch({
         onBlur={() => setOpen(false)}
         onChange={(e) => {
           const value = e.target.value;
-          // "… #7001400" picks that effect directly (pasted ids, tests).
+          // "… #7001400" picks that effect's family directly (pasted ids, tests).
           const id = Number(value.match(/#(\d+)$/)?.[1]);
           const meta = id ? index.meta(id) : undefined;
-          if (meta) return pick(meta);
+          const option = meta && families.find((f) => f.family === meta.family);
+          if (option) return pick(option);
           setText(value);
           setOpen(value.trim() !== '');
           setActive(0);
@@ -95,8 +116,8 @@ export function EffectSearch({
             setActive((a) => Math.max(a - 1, 0));
           } else if (e.key === 'Enter' && open) {
             e.preventDefault();
-            const m = shown[active];
-            if (m) pick(m);
+            const f = shown[active];
+            if (f) pick(f);
           } else if (e.key === 'Escape') {
             setOpen(false);
           }
@@ -120,11 +141,11 @@ export function EffectSearch({
       {open && (
         <div className="effect-search__list" id={listId} role="listbox" ref={list}>
           {shown.length === 0 && <div className="muted">No effect has "{text}"</div>}
-          {shown.map((m, i) => (
+          {shown.map((f, i) => (
             // Keyboard use goes through the box (combobox pattern), so options take no focus.
             // biome-ignore lint/a11y/useKeyWithClickEvents: arrows + Enter are handled on the input
             <div
-              key={m.id}
+              key={f.family}
               role="option"
               tabIndex={-1}
               aria-selected={i === active}
@@ -132,9 +153,13 @@ export function EffectSearch({
               data-testid="effect-option"
               onMouseDown={(e) => e.preventDefault()}
               onMouseEnter={() => setActive(i)}
-              onClick={() => pick(m)}
+              onClick={() => pick(f)}
             >
-              {m.name} <span className="muted">· {TIER_LABELS[m.tier]}</span>
+              {f.family}{' '}
+              <span className="muted">
+                · {f.kinds}
+                {f.levels.length > 1 && ` · ${levelRange(f.levels)}`}
+              </span>
             </div>
           ))}
           {matches.length > LIMIT && (

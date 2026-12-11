@@ -104,12 +104,20 @@ test('pools several saves, builds a chalice slot by slot and from chosen relics'
   await effectBox.press('Escape');
   await expect(trad.getByTestId('effect-option')).toHaveCount(0);
   await effectBox.pressSequentially('attack physical');
+  // One entry per effect, every level of it (normal +0 to +2 and deep +3/+4).
   await trad
     .getByTestId('effect-option')
-    .filter({ hasText: /^Physical Attack Up · normal$/ })
-    .click(); // Physical Attack Up (+0): any level
-  await expect(trad.getByTestId('search-term')).toHaveText(/Physical Attack Up/);
+    .filter({ hasText: /^Physical Attack Up · normal, deep · \+0 to \+4$/ })
+    .click();
+  await expect(trad.getByTestId('search-term')).toContainText('Physical Attack Up');
   await expect(effectBox).toHaveValue('');
+  await expect(trad.getByTestId('trad-count')).toHaveText('1 relic fits this slot');
+  // Levels can be narrowed: the red relic has +2.
+  const level = trad.getByTestId('search-term-level');
+  await expect(level).toHaveValue('');
+  await level.selectOption({ label: '+1 only' });
+  await expect(trad.getByTestId('trad-count')).toHaveText('0 relics fit this slot');
+  await level.selectOption({ label: '+1 or higher' });
   await expect(trad.getByTestId('trad-count')).toHaveText('1 relic fits this slot');
   await trad.getByTestId('relic-action').click();
   await expect(trad.getByTestId('trad-slot-title')).toHaveText('Relic for the normal red slot 2');

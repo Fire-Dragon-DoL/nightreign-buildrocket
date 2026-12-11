@@ -3,16 +3,20 @@
  * of effects any of which will do (OR); a free-text search; favorites only; and the kind / color a
  * chalice slot takes.
  */
-import { catalog, effectName, RelicColor, relicName } from '../catalog/catalog.ts';
+import { effectName, RelicColor, relicName } from '../catalog/catalog.ts';
 import type { EffectIndex } from '../sell/effects.ts';
 import type { PoolRelic } from './pool.ts';
 
 /** Most effect groups (AND) a search can have. */
 export const MAX_GROUPS = 3;
 
-/** One effect to look for: that level or higher of its family, or only that level (`exact`). */
+/**
+ * One effect to look for, by family ("Improved Affinity Attack Power" = +0, +1 and +2): every level
+ * by default, or from `level` up, or only `level` (`exact`).
+ */
 export interface EffectTerm {
-  id: number;
+  family: string;
+  level?: number;
   exact?: boolean;
 }
 
@@ -25,6 +29,12 @@ export interface RelicSearch {
 }
 
 export const emptySearch = (): RelicSearch => ({ groups: [[]], text: '', favoritesOnly: false });
+
+/** "any level", "+1 or higher", "+1 only". */
+export function termLevelText(term: EffectTerm): string {
+  if (term.level === undefined) return 'any level';
+  return `+${term.level} ${term.exact ? 'only' : 'or higher'}`;
+}
 
 /** What a chalice slot takes. */
 export interface SlotNeed {
@@ -41,16 +51,12 @@ export const fitsSlot = (relic: Pick<PoolRelic, 'deep' | 'color'>, slot: SlotNee
     relic.color === RelicColor.Any ||
     relic.color === slot.color);
 
-/** Does one of the relic's effects satisfy the term? Alias ids count as the effect they copy. */
+/** Does this effect satisfy the term? Alias ids count as the effect they copy. */
 export function termMatches(term: EffectTerm, effect: number, index: EffectIndex): boolean {
-  const c = catalog();
-  const id = c.canonicalEffect(effect);
-  const want = c.canonicalEffect(term.id);
-  if (id === want) return true;
-  if (term.exact) return false;
-  const a = index.meta(id);
-  const b = index.meta(want);
-  return !!a && !!b && a.family === b.family && a.level >= b.level;
+  const meta = index.meta(effect);
+  if (!meta || meta.family !== term.family) return false;
+  if (term.level === undefined) return true;
+  return term.exact ? meta.level === term.level : meta.level >= term.level;
 }
 
 const words = (text: string) => text.toLowerCase().split(/\s+/).filter(Boolean);
