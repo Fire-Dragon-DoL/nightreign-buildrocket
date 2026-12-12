@@ -78,11 +78,15 @@ select {
 /* Full width: the builds need every pixel. */
 .app {
   padding: 0.75rem 1rem;
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 0.75rem;
+  /* At least the window's height, so the footer sits at the bottom of short pages. */
+  min-height: 100vh;
+  box-sizing: border-box;
 }
 
-/* Let grid children shrink, so wide content scrolls inside them, not the page. */
+/* Let children shrink, so wide content scrolls inside them, not the page. */
 .app > * {
   min-width: 0;
 }
@@ -153,6 +157,7 @@ select {
 }
 
 .app__footer {
+  margin-top: auto;
   font-size: 0.8rem;
   border-top: 1px solid var(--line);
   padding-top: 0.75rem;
