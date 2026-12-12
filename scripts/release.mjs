@@ -6,16 +6,18 @@
  *
  * 1. checks you are on an up-to-date, clean `main`
  * 2. runs the full check suite (lint, types, unit, build, e2e)
- * 3. bumps package.json, commits `chore(release): vX.Y.Z`, tags it
- * 4. builds the single HTML file -> release/nightreign-buildrocket-vX.Y.Z.html
+ * 3. bumps package.json, builds the single HTML file and copies it to
+ *    docs/index.html (GitHub Pages serves main /docs) and
+ *    release/nightreign-buildrocket-vX.Y.Z.html
+ * 4. commits `chore(release): vX.Y.Z` (package.json + docs/index.html), tags it
  * 5. pushes main + tag and creates a GitHub release with that file attached,
  *    with notes generated from the conventional commits since the last tag
  *
- * Needs the GitHub CLI (`gh`) logged in.
+ * Needs the GitHub CLI (`gh`) with access to the repository. Only REST calls
+ * (`gh api`) are used, so it also works where GitHub's GraphQL API is blocked.
  */
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 const args = process.argv.slice(2);
@@ -39,10 +41,13 @@ run('git', ['fetch', 'origin', 'main', '--tags']);
 if (capture('git', ['rev-parse', 'HEAD']) !== capture('git', ['rev-parse', 'origin/main'])) {
   fail('main is not in sync with origin/main. Pull or push first.');
 }
+const remote = capture('git', ['remote', 'get-url', 'origin']);
+const repo = remote.match(/github\.com[:/]([^/]+\/[^/.]+?)(\.git)?$/)?.[1];
+if (!repo) fail(`origin (${remote}) is not a GitHub repository.`);
 try {
-  capture('gh', ['auth', 'status']);
+  capture('gh', ['api', `repos/${repo}`, '--jq', '.full_name']);
 } catch {
-  fail('GitHub CLI is not logged in (run `gh auth login`).');
+  fail(`The GitHub CLI can't reach ${repo} (run \`gh auth login\`).`);
 }
 
 // 2. Version
@@ -82,7 +87,9 @@ for (const subject of log.filter(Boolean)) {
   grouped[type] ??= [];
   grouped[type].push(`- ${m[2] ? `**${m[2].slice(1, -1)}:** ` : ''}${m[4]}${breaking}`);
 }
-const intro = `Download \`nightreign-buildrocket-${tag}.html\` below and open it in Google Chrome. No install needed.`;
+const [owner, name] = repo.split('/');
+const pagesUrl = `https://${owner.toLowerCase()}.github.io/${name}/`;
+const intro = `Use it online at ${pagesUrl}, or download \`nightreign-buildrocket-${tag}.html\` below and open it in Google Chrome. No install needed.`;
 const body = Object.entries(sections)
   .filter(([type]) => grouped[type])
   .map(([type, title]) => `\n### ${title}\n${grouped[type].join('\n')}`)
@@ -107,16 +114,44 @@ run('pnpm', ['build']);
 run('pnpm', ['test:e2e']);
 
 mkdirSync('release', { recursive: true });
-const asset = join('release', `nightreign-buildrocket-${tag}.html`);
+const assetName = `nightreign-buildrocket-${tag}.html`;
+const asset = join('release', assetName);
 copyFileSync('dist/index.html', asset);
+// GitHub Pages (main /docs) serves the app from the repository.
+copyFileSync('dist/index.html', join('docs', 'index.html'));
 
-run('git', ['add', 'package.json']);
+run('git', ['add', 'package.json', 'docs/index.html']);
 run('git', ['commit', '-m', `chore(release): ${tag}`]);
 run('git', ['tag', '-a', tag, '-m', tag]);
 run('git', ['push', 'origin', 'main', '--follow-tags']);
 
-const notesFile = join(tmpdir(), `nrbr-notes-${tag}.md`);
-writeFileSync(notesFile, notes);
-run('gh', ['release', 'create', tag, asset, '--title', tag, '--notes-file', notesFile]);
+// GitHub release through the REST API, then the HTML file attached to it.
+const release = JSON.parse(
+  capture('gh', [
+    'api',
+    '--method',
+    'POST',
+    `repos/${repo}/releases`,
+    '-f',
+    `tag_name=${tag}`,
+    '-f',
+    `name=${tag}`,
+    '-f',
+    `body=${notes}`,
+  ]),
+);
+run('gh', [
+  'api',
+  '--method',
+  'POST',
+  '-H',
+  'Content-Type: text/html',
+  `https://uploads.github.com/repos/${repo}/releases/${release.id}/assets?name=${assetName}`,
+  '--input',
+  asset,
+  '--jq',
+  '.browser_download_url',
+]);
+console.log(release.html_url);
 
 console.log(`\n✔ Released ${tag}`);

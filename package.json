@@ -21,7 +21,6 @@
     "test:e2e": "playwright test",
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e",
     "release": "node scripts/release.mjs",
-    "deploy:pages": "node scripts/deploy-pages.mjs",
     "prepare": "husky"
   },
   "dependencies": {

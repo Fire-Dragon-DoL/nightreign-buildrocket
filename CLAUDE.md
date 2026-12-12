@@ -121,6 +121,9 @@ reusable modules:
 
 ## Releasing
 
-`pnpm release <patch|minor|major>` from a clean, synced `main`, run locally
-with `gh` (see README). `pnpm deploy:pages` updates GitHub Pages. CI on
+`pnpm release <patch|minor|major>` from a clean, synced `main`, with `gh` (see
+README). The owner has no local development environment: Claude runs releases
+when asked. The script builds the app into `docs/index.html` (served by GitHub
+Pages from `main` `/docs`) and commits it with the version bump; don't edit or
+refresh that file outside a release (each copy is ~3 MB of history). CI on
 GitHub Actions only runs checks.
