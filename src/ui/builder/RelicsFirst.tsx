@@ -139,142 +139,156 @@ export function RelicsFirst({
         )}
       </div>
 
-      {picked.length > 0 && (
-        <section className="builder-first__picked">
-          <h3>Picked relics</h3>
-          <RelicList
-            relics={picked}
-            sourceName={sourceName}
-            action={() => 'Remove'}
-            onClick={toggle}
-            empty=""
-          />
-        </section>
-      )}
-
-      {state.heroId === null && picked.length > 0 && (
-        <p className="muted">Choose a nightfarer to see which chalices hold these relics.</p>
-      )}
-      {state.heroId !== null && picked.length > 0 && (
-        <section className="builder-first__fits" data-testid="first-fits">
-          <h3 data-testid="first-fit-title">
-            {allFit
-              ? `${best.length} chalice${best.length === 1 ? '' : 's'} hold${best.length === 1 ? 's' : ''} all ${picked.length} relics`
-              : `No chalice holds all ${picked.length}: ${best.length === 1 ? 'this one holds' : 'these hold'} ${best[0]?.placed ?? 0}`}
-          </h3>
-          <div className="build-grid">
-            {shown.map((fit) => {
-              const vessel = catalog().vessel(fit.vesselId);
-              if (!vessel) return null;
-              return (
-                <div key={fit.vesselId} className="builder-first__fit" data-testid="first-fit">
-                  <ChaliceView vessel={vessel} slots={fit.slots} relicOf={relicOf} />
-                  {fit.unplaced.length > 0 && (
-                    <p className="warning" data-testid="first-unplaced">
-                      Can't use here:{' '}
-                      {fit.unplaced
-                        .map((id) => {
-                          const r = relicOf(id);
-                          return r ? relicName(r.spec.itemId) : id;
-                        })
-                        .join(', ')}
-                    </p>
-                  )}
-                  <button
-                    type="button"
-                    data-testid="first-open"
-                    onClick={() => state.heroId !== null && onOpen(state.heroId, fit)}
-                  >
-                    Open in Traditional{fit.placed < 6 ? ' to finish it' : ''}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-          {fits.length > best.length && (
-            <button
-              type="button"
-              className="button--quiet"
-              data-testid="first-show-all"
-              onClick={() => setShowAll(!showAll)}
-            >
-              {showAll ? 'Show only the best' : `Show all ${fits.length} chalices`}
-            </button>
+      {/* Left: picks and the chalices that hold them (stays in view); right: relics to pick. */}
+      <div className="builder-first__split">
+        <div className="builder-first__left" data-testid="first-left">
+          {picked.length === 0 && (
+            <p className="muted builder-first__hint">
+              Pick relics on the right: they show up here, with the chalices that hold them.
+            </p>
           )}
-        </section>
-      )}
+          {picked.length > 0 && (
+            <section className="builder-first__picked">
+              <h3>Picked relics</h3>
+              <RelicList
+                relics={picked}
+                sourceName={sourceName}
+                action={() => 'Remove'}
+                onClick={toggle}
+                empty=""
+              />
+            </section>
+          )}
 
-      <section className="builder-first__picker">
-        <h3>Pick relics</h3>
-        <div className="toolbar">
-          {(['all', 'normal', 'deep'] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              className="tabs__item"
-              aria-pressed={kind === k}
-              data-testid={`first-kind-${k}`}
-              onClick={() => setKind(k)}
-            >
-              {k === 'all' ? 'All' : k === 'normal' ? 'Normal' : 'Deep of Night'}
-            </button>
-          ))}
-          <span className="toolbar__gap" />
-          {PICKABLE_COLORS.map((c) => (
-            <button
-              key={c}
-              type="button"
-              className={`tabs__item color-filter color-filter--${colorClass(c)}`}
-              aria-pressed={colors.includes(c)}
-              title={`Show ${RELIC_COLOR_NAMES[c].toLowerCase()} relics (none on = every color)`}
-              data-testid={`first-color-${RELIC_COLOR_NAMES[c].toLowerCase()}`}
-              onClick={() =>
-                setColors((list) => (list.includes(c) ? list.filter((x) => x !== c) : [...list, c]))
+          {state.heroId === null && picked.length > 0 && (
+            <p className="muted">Choose a nightfarer to see which chalices hold these relics.</p>
+          )}
+          {state.heroId !== null && picked.length > 0 && (
+            <section className="builder-first__fits" data-testid="first-fits">
+              <h3 data-testid="first-fit-title">
+                {allFit
+                  ? `${best.length} chalice${best.length === 1 ? '' : 's'} hold${best.length === 1 ? 's' : ''} all ${picked.length} relics`
+                  : `No chalice holds all ${picked.length}: ${best.length === 1 ? 'this one holds' : 'these hold'} ${best[0]?.placed ?? 0}`}
+              </h3>
+              <div className="build-grid">
+                {shown.map((fit) => {
+                  const vessel = catalog().vessel(fit.vesselId);
+                  if (!vessel) return null;
+                  return (
+                    <div key={fit.vesselId} className="builder-first__fit" data-testid="first-fit">
+                      <ChaliceView vessel={vessel} slots={fit.slots} relicOf={relicOf} />
+                      {fit.unplaced.length > 0 && (
+                        <p className="warning" data-testid="first-unplaced">
+                          Can't use here:{' '}
+                          {fit.unplaced
+                            .map((id) => {
+                              const r = relicOf(id);
+                              return r ? relicName(r.spec.itemId) : id;
+                            })
+                            .join(', ')}
+                        </p>
+                      )}
+                      <button
+                        type="button"
+                        data-testid="first-open"
+                        onClick={() => state.heroId !== null && onOpen(state.heroId, fit)}
+                      >
+                        Open in Traditional{fit.placed < 6 ? ' to finish it' : ''}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+              {fits.length > best.length && (
+                <button
+                  type="button"
+                  className="button--quiet"
+                  data-testid="first-show-all"
+                  onClick={() => setShowAll(!showAll)}
+                >
+                  {showAll ? 'Show only the best' : `Show all ${fits.length} chalices`}
+                </button>
+              )}
+            </section>
+          )}
+        </div>
+
+        <section className="builder-first__picker">
+          <h3>Pick relics</h3>
+          <div className="toolbar">
+            {(['all', 'normal', 'deep'] as const).map((k) => (
+              <button
+                key={k}
+                type="button"
+                className="tabs__item"
+                aria-pressed={kind === k}
+                data-testid={`first-kind-${k}`}
+                onClick={() => setKind(k)}
+              >
+                {k === 'all' ? 'All' : k === 'normal' ? 'Normal' : 'Deep of Night'}
+              </button>
+            ))}
+            <span className="toolbar__gap" />
+            {PICKABLE_COLORS.map((c) => (
+              <button
+                key={c}
+                type="button"
+                className={`tabs__item color-filter color-filter--${colorClass(c)}`}
+                aria-pressed={colors.includes(c)}
+                title={`Show ${RELIC_COLOR_NAMES[c].toLowerCase()} relics (none on = every color)`}
+                data-testid={`first-color-${RELIC_COLOR_NAMES[c].toLowerCase()}`}
+                onClick={() =>
+                  setColors((list) =>
+                    list.includes(c) ? list.filter((x) => x !== c) : [...list, c],
+                  )
+                }
+              >
+                {RELIC_COLOR_NAMES[c]}
+              </button>
+            ))}
+            <label
+              className="first-only-fitting"
+              title={
+                fitsWithPicks
+                  ? 'Hide relics that would stop your picks from fitting one chalice'
+                  : 'Choose a nightfarer and pick a relic first'
               }
             >
-              {RELIC_COLOR_NAMES[c]}
-            </button>
-          ))}
-          <label
-            className="first-only-fitting"
-            title={
-              fitsWithPicks
-                ? 'Hide relics that would stop your picks from fitting one chalice'
-                : 'Choose a nightfarer and pick a relic first'
+              <input
+                type="checkbox"
+                data-testid="first-only-fitting"
+                checked={onlyFitting}
+                disabled={!fitsWithPicks}
+                onChange={(e) => setOnlyFitting(e.target.checked)}
+              />{' '}
+              Only relics that still fit
+            </label>
+          </div>
+          <RelicSearchBar search={search} onChange={setSearch} index={index} />
+          <p className="muted" data-testid="first-count">
+            {offered.length} relic{offered.length === 1 ? '' : 's'}
+            {fitsWithPicks && (
+              <>
+                {' · '}
+                <span className="relic-list__legend">outlined</span> = still fits a chalice with the
+                relics picked
+              </>
+            )}
+          </p>
+          <RelicList
+            relics={offered}
+            sourceName={sourceName}
+            action={(r) => (state.picked.includes(r.id) ? 'Remove' : 'Pick')}
+            isOn={(r) => state.picked.includes(r.id)}
+            {...(fitsWithPicks ? { isOutlined: fitsWithPicks } : {})}
+            disabled={full}
+            onClick={toggle}
+            empty={
+              relics.length === 0 ? 'The pool is empty: add saves above.' : 'No relic matches.'
             }
-          >
-            <input
-              type="checkbox"
-              data-testid="first-only-fitting"
-              checked={onlyFitting}
-              disabled={!fitsWithPicks}
-              onChange={(e) => setOnlyFitting(e.target.checked)}
-            />{' '}
-            Only relics that still fit
-          </label>
-        </div>
-        <RelicSearchBar search={search} onChange={setSearch} index={index} />
-        <p className="muted" data-testid="first-count">
-          {offered.length} relic{offered.length === 1 ? '' : 's'}
-          {fitsWithPicks && (
-            <>
-              {' · '}
-              <span className="relic-list__legend">outlined</span> = still fits a chalice with the
-              relics picked
-            </>
-          )}
-        </p>
-        <RelicList
-          relics={offered}
-          sourceName={sourceName}
-          action={(r) => (state.picked.includes(r.id) ? 'Remove' : 'Pick')}
-          isOn={(r) => state.picked.includes(r.id)}
-          {...(fitsWithPicks ? { isOutlined: fitsWithPicks } : {})}
-          disabled={full}
-          onClick={toggle}
-          empty={relics.length === 0 ? 'The pool is empty: add saves above.' : 'No relic matches.'}
-        />
-      </section>
+          />
+        </section>
+      </div>
     </div>
   );
 }

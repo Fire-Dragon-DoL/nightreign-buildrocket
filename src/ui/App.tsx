@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Builder } from './pages/Builder.tsx';
 import { BuildsViewer } from './pages/BuildsViewer.tsx';
 import { MissingRelics } from './pages/MissingRelics.tsx';
@@ -19,11 +20,24 @@ const MENU: { route: Route; label: string }[] = [
 
 export function App() {
   const route = useHashRoute();
+  const header = useRef<HTMLElement>(null);
+  // The header is sticky and wraps on narrow windows: share its height (--header-h) so other
+  // sticky parts (the Builder's chalice column) sit right below it.
+  useEffect(() => {
+    const el = header.current;
+    if (!el) return;
+    const set = () =>
+      document.documentElement.style.setProperty('--header-h', `${el.offsetHeight}px`);
+    set();
+    const observer = new ResizeObserver(set);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
   return (
     <main className="app">
       {/* The Builder takes several saves at once in its own drop area. */}
       <WindowDrop disabled={route === 'builder'} />
-      <header className="app__header">
+      <header className="app__header" ref={header}>
         <h1>Nightreign Buildrocket</h1>
         <nav className="menu" aria-label="Pages">
           {MENU.map((item) => (
