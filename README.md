@@ -61,6 +61,12 @@ that hold the most and which relics don't fit, and _Open in Traditional_
 finishes one. Finished builds go to an export list saved as a `.jsl2` builds
 file.
 
+[![Video: the Builder's Relics-first mode (4 min, click to play)](docs/media/builder-relics-first.jpg)](https://fire-dragon-dol.github.io/nightreign-buildrocket/media/builder-relics-first.mp4)
+
+_Video: Relics-first with two saves in the pool, searching by effects and
+picking relics that fit a chalice (4 min, no sound;
+[download](docs/media/builder-relics-first.mp4))._
+
 **Relic needs plan and Needs Config:** one plan (`.rnp`) says what you want to
 keep, for the whole app. The bar at the top of every page shows the open plan,
 with _Save_, _Save as…_ and _New_; drop a plan on it (or click it) to open
