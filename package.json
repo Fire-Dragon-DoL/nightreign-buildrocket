@@ -1,6 +1,6 @@
 {
   "name": "nightreign-buildrocket",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Single-file HTML tool for Elden Ring Nightreign save files: extract builds, compare relic collections, plan what to sell.",
   "license": "AGPL-3.0-only",
