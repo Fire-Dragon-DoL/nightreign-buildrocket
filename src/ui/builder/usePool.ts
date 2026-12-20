@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { buildPool, type Pool } from '../../core/builder/pool.ts';
 import type { LoadedFile } from '../../core/builds/load-file.ts';
 import { saveWorker } from '../../worker/client.ts';
-import { usePrimarySource } from '../useLoadedFile.ts';
+import { primarySource } from '../useLoadedFile.ts';
 
-/** One save (or builds file) in the Builder's relic pool. */
+/** One save (or builds file) in the relic pool. */
 export interface PoolEntry {
   id: string;
   fileName: string;
@@ -30,112 +30,132 @@ export interface PoolState {
   setCharacter: (id: string, key: string) => void;
 }
 
-let nextId = 1;
-
 /** The character of an entry whose relics count. */
 export const entryCharacter = (e: PoolEntry) =>
   e.file?.characters.find((c) => c.key === e.characterKey) ?? e.file?.characters[0];
 
-/**
- * The Builder's pool of saves: files dropped on it, plus the header's Primary Save File (added
- * when it loads, replaced when another one loads, removable like the others).
- */
-export function usePool(): PoolState {
-  const [entries, setEntries] = useState<PoolEntry[]>([]);
-  const primary = usePrimarySource();
-  // Primary files removed by the user: not added back until another file is loaded there.
-  const dismissed = useRef(new WeakSet<LoadedFile>());
+/** Name to show for an entry's file ("?" when the entry is gone). */
+export const entryName = (entries: PoolEntry[], id: string): string =>
+  entries.find((e) => e.id === id)?.fileName ?? '?';
 
-  const { state } = primary;
-  const primaryFile = state.status === 'loaded' ? state.file : undefined;
-  const selectedKey = primary.selected?.key ?? null;
-  useEffect(() => {
-    if (state.status !== 'loaded' || !primaryFile || dismissed.current.has(primaryFile)) return;
-    setEntries((list) => {
-      if (list.some((e) => e.file === primaryFile)) return list;
-      const entry: PoolEntry = {
-        id: `p${nextId++}`,
-        fileName: state.fileName,
-        lastModified: state.lastModified,
-        fromPrimary: true,
-        status: 'loaded',
-        file: primaryFile,
-        characterKey: selectedKey,
-        excludeIdentical: false,
-      };
-      // Replaces the previous header file where it was; otherwise goes first.
-      const at = list.findIndex((e) => e.fromPrimary);
-      if (at < 0) return [entry, ...list];
-      const next = [...list];
-      next[at] = { ...entry, excludeIdentical: list[at]?.excludeIdentical ?? false };
-      return next;
-    });
-  }, [state, primaryFile, selectedKey]);
+let nextId = 1;
+let entries: PoolEntry[] = [];
+// Primary files removed by the user: not added back until another file is loaded there.
+const dismissed = new WeakSet<LoadedFile>();
+const listeners = new Set<() => void>();
 
-  const update = (id: string, patch: Partial<PoolEntry>) =>
-    setEntries((list) => list.map((e) => (e.id === id ? { ...e, ...patch } : e)));
-
-  const add = (files: File[]) => {
-    for (const file of files) {
-      const id = `f${nextId++}`;
-      setEntries((list) => [
-        ...list,
+const computePool = (list: PoolEntry[]): Pool =>
+  buildPool(
+    list.flatMap((e) => {
+      const character = entryCharacter(e);
+      if (e.status !== 'loaded' || !character?.relics) return [];
+      return [
         {
-          id,
-          fileName: file.name,
-          lastModified: file.lastModified,
-          fromPrimary: false,
-          status: 'loading',
-          characterKey: null,
-          excludeIdentical: false,
+          id: e.id,
+          relics: character.relics,
+          favorites: character.favorites,
+          excludeIdentical: e.excludeIdentical,
         },
-      ]);
-      file
-        .arrayBuffer()
-        .then((bytes) => saveWorker.loadFile(bytes))
-        .then(
-          ({ file: loaded }) => update(id, { status: 'loaded', file: loaded }),
-          (err: unknown) =>
-            update(id, {
-              status: 'error',
-              error: err instanceof Error ? err.message : String(err),
-            }),
-        );
-    }
-  };
-
-  const remove = (id: string) =>
-    setEntries((list) => {
-      const gone = list.find((e) => e.id === id);
-      if (gone?.fromPrimary && gone.file) dismissed.current.add(gone.file);
-      return list.filter((e) => e.id !== id);
-    });
-
-  const pool = useMemo(
-    () =>
-      buildPool(
-        entries.flatMap((e) => {
-          const character = entryCharacter(e);
-          if (e.status !== 'loaded' || !character?.relics) return [];
-          return [
-            {
-              id: e.id,
-              relics: character.relics,
-              favorites: character.favorites,
-              excludeIdentical: e.excludeIdentical,
-            },
-          ];
-        }),
-      ),
-    [entries],
+      ];
+    }),
   );
 
-  return {
-    entries,
-    pool,
-    add,
-    remove,
-    setExclude: (id, on) => update(id, { excludeIdentical: on }),
-    setCharacter: (id, key) => update(id, { characterKey: key }),
-  };
+const setEntries = (fn: (list: PoolEntry[]) => PoolEntry[]) => {
+  const next = fn(entries);
+  if (next === entries) return;
+  entries = next;
+  snapshot = makeSnapshot();
+  for (const l of listeners) l();
+};
+
+const update = (id: string, patch: Partial<PoolEntry>) =>
+  setEntries((list) => list.map((e) => (e.id === id ? { ...e, ...patch } : e)));
+
+function add(files: File[]): void {
+  for (const file of files) {
+    const id = `f${nextId++}`;
+    setEntries((list) => [
+      ...list,
+      {
+        id,
+        fileName: file.name,
+        lastModified: file.lastModified,
+        fromPrimary: false,
+        status: 'loading',
+        characterKey: null,
+        excludeIdentical: false,
+      },
+    ]);
+    file
+      .arrayBuffer()
+      .then((bytes) => saveWorker.loadFile(bytes))
+      .then(
+        ({ file: loaded }) => update(id, { status: 'loaded', file: loaded }),
+        (err: unknown) =>
+          update(id, {
+            status: 'error',
+            error: err instanceof Error ? err.message : String(err),
+          }),
+      );
+  }
 }
+
+function remove(id: string): void {
+  setEntries((list) => {
+    const gone = list.find((e) => e.id === id);
+    if (gone?.fromPrimary && gone.file) dismissed.add(gone.file);
+    return list.filter((e) => e.id !== id);
+  });
+}
+
+const makeSnapshot = (): PoolState => ({
+  entries,
+  pool: computePool(entries),
+  add,
+  remove,
+  setExclude: (id, on) => update(id, { excludeIdentical: on }),
+  setCharacter: (id, key) => update(id, { characterKey: key }),
+});
+let snapshot = makeSnapshot();
+
+/**
+ * The header's Primary Save File joins the pool when it loads (first, or in place of the previous
+ * header file), with the character picked in the header. Removed with ✕, it stays out until
+ * another file is loaded there.
+ */
+function followPrimary(): void {
+  const { state, selected } = primarySource.get();
+  if (state.status !== 'loaded' || dismissed.has(state.file)) return;
+  const primaryFile = state.file;
+  setEntries((list) => {
+    if (list.some((e) => e.file === primaryFile)) return list;
+    const entry: PoolEntry = {
+      id: `p${nextId++}`,
+      fileName: state.fileName,
+      lastModified: state.lastModified,
+      fromPrimary: true,
+      status: 'loaded',
+      file: primaryFile,
+      characterKey: selected?.key ?? null,
+      excludeIdentical: false,
+    };
+    const at = list.findIndex((e) => e.fromPrimary);
+    if (at < 0) return [entry, ...list];
+    const next = [...list];
+    next[at] = { ...entry, excludeIdentical: list[at]?.excludeIdentical ?? false };
+    return next;
+  });
+}
+primarySource.subscribe(followPrimary);
+followPrimary();
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+};
+
+/**
+ * The relic pool shared by the Builder and the Builds Viewer: saves dropped on either page, plus
+ * the header's Primary Save File. Lives outside React, so both pages see the same list.
+ */
+export const usePool = (): PoolState => useSyncExternalStore(subscribe, () => snapshot);

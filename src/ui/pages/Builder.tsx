@@ -9,7 +9,7 @@ import { BUILDS_FILE_TYPE, isAbortError, saveTextFile } from '../../storage/file
 import { PoolArea } from '../builder/PoolArea.tsx';
 import { emptyRelicsFirst, RelicsFirst, type RelicsFirstState } from '../builder/RelicsFirst.tsx';
 import { type DraftBuild, emptyDraft, Traditional } from '../builder/Traditional.tsx';
-import { usePool } from '../builder/usePool.ts';
+import { entryName, usePool } from '../builder/usePool.ts';
 import { BuildTable } from '../components/BuildTable.tsx';
 import { BUILDS_EXTENSION } from '../primary/exportBuilds.ts';
 
@@ -38,10 +38,7 @@ export function Builder() {
 
   const byId = useMemo(() => new Map(pool.relics.map((r) => [r.id, r])), [pool]);
   const relicOf = useCallback((id: string): PoolRelic | undefined => byId.get(id), [byId]);
-  const sourceName = useCallback(
-    (source: string) => entries.find((e) => e.id === source)?.fileName ?? '?',
-    [entries],
-  );
+  const sourceName = useCallback((source: string) => entryName(entries, source), [entries]);
 
   const openInTraditional = (heroId: number, fit: VesselFit) => {
     setDraftState((d) => ({
