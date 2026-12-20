@@ -9,9 +9,11 @@
  * 3. bumps package.json, builds the single HTML file and copies it to
  *    docs/index.html (GitHub Pages serves main /docs) and
  *    release/nightreign-buildrocket-vX.Y.Z.html
- * 4. commits `chore(release): vX.Y.Z` (package.json + docs/index.html), tags it
- * 5. pushes main + tag and creates a GitHub release with that file attached,
- *    with notes generated from the conventional commits since the last tag
+ * 4. commits `chore(release): vX.Y.Z` (package.json + docs/index.html) and pushes main
+ * 5. creates the GitHub release (and with it the tag, on that commit) with the file
+ *    attached and notes generated from the conventional commits since the last tag.
+ *    Where releases can't be created (Claude's sessions), it prints how to do it on
+ *    github.com instead, with the notes in release/notes-vX.Y.Z.md.
  *
  * Needs the GitHub CLI (`gh`) with access to the repository. Only REST calls
  * (`gh api`) are used, so it also works where GitHub's GraphQL API is blocked.
@@ -122,36 +124,66 @@ copyFileSync('dist/index.html', join('docs', 'index.html'));
 
 run('git', ['add', 'package.json', 'docs/index.html']);
 run('git', ['commit', '-m', `chore(release): ${tag}`]);
-run('git', ['tag', '-a', tag, '-m', tag]);
-run('git', ['push', 'origin', 'main', '--follow-tags']);
+// Only the branch is pushed: GitHub creates the tag with the release (on this commit), so no tag
+// push is needed (some environments may push branches but not tags).
+run('git', ['push', 'origin', 'main']);
+const commit = capture('git', ['rev-parse', 'HEAD']);
+const notesFile = join('release', `notes-${tag}.md`);
+writeFileSync(notesFile, notes);
 
-// GitHub release through the REST API, then the HTML file attached to it.
-const release = JSON.parse(
-  capture('gh', [
+/** When the release can't be created from here (e.g. a session not allowed to), say how by hand. */
+function releaseByHand(reason) {
+  console.log(`
+Could not create the GitHub release (${reason}).
+main is pushed: GitHub Pages serves ${tag} from docs/index.html. Create the release on github.com:
+  1. https://github.com/${repo}/releases/new
+  2. Tag: type ${tag}, "Create new tag on publish", target: main (commit ${commit.slice(0, 7)})
+  3. Title: ${tag}; description: the contents of ${notesFile}
+  4. Attach ${asset}, then Publish release.`);
+  process.exit(0);
+}
+
+// GitHub release through the REST API (creates the tag), then the HTML file attached to it.
+let release;
+try {
+  release = JSON.parse(
+    capture('gh', [
+      'api',
+      '--method',
+      'POST',
+      `repos/${repo}/releases`,
+      '-f',
+      `tag_name=${tag}`,
+      '-f',
+      `target_commitish=${commit}`,
+      '-f',
+      `name=${tag}`,
+      '-F',
+      `body=@${notesFile}`,
+    ]),
+  );
+} catch (err) {
+  releaseByHand(err instanceof Error ? err.message.split('\n')[0] : String(err));
+}
+try {
+  run('gh', [
     'api',
     '--method',
     'POST',
-    `repos/${repo}/releases`,
-    '-f',
-    `tag_name=${tag}`,
-    '-f',
-    `name=${tag}`,
-    '-f',
-    `body=${notes}`,
-  ]),
-);
-run('gh', [
-  'api',
-  '--method',
-  'POST',
-  '-H',
-  'Content-Type: text/html',
-  `https://uploads.github.com/repos/${repo}/releases/${release.id}/assets?name=${assetName}`,
-  '--input',
-  asset,
-  '--jq',
-  '.browser_download_url',
-]);
+    '-H',
+    'Content-Type: text/html',
+    `https://uploads.github.com/repos/${repo}/releases/${release.id}/assets?name=${assetName}`,
+    '--input',
+    asset,
+    '--jq',
+    '.browser_download_url',
+  ]);
+} catch {
+  console.log(
+    `\nThe release exists but the file wasn't attached: attach ${asset} on ${release.html_url}`,
+  );
+}
 console.log(release.html_url);
+run('git', ['fetch', '--tags', 'origin']);
 
 console.log(`\n✔ Released ${tag}`);

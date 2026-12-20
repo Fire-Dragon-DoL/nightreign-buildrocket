@@ -234,9 +234,10 @@ pnpm release patch             # or minor / major / 1.2.3
 ```
 
 This bumps the version, builds the app into `docs/index.html`, commits,
-tags, pushes, and creates a GitHub release with the HTML file attached.
-Release notes are generated from conventional commits. Only REST calls
-(`gh api`) are used.
+pushes `main`, and creates a GitHub release (which creates the tag) with the
+HTML file attached. Release notes are generated from conventional commits.
+Only REST calls (`gh api`) are used. Where the release can't be created, the
+script prints how to create it on github.com.
 
 GitHub Pages serves `docs/` from `main` (Settings → Pages → Deploy from a
 branch → `main` / `/docs`), so the site always shows the latest release.

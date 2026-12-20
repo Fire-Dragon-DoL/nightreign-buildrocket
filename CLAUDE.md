@@ -124,6 +124,10 @@ reusable modules:
 `pnpm release <patch|minor|major>` from a clean, synced `main`, with `gh` (see
 README). The owner has no local development environment: Claude runs releases
 when asked. The script builds the app into `docs/index.html` (served by GitHub
-Pages from `main` `/docs`) and commits it with the version bump; don't edit or
-refresh that file outside a release (each copy is ~3 MB of history). CI on
-GitHub Actions only runs checks.
+Pages from `main` `/docs`), commits it with the version bump and pushes `main`;
+don't edit or refresh that file outside a release (each copy is ~3 MB of
+history). It then creates the GitHub release (and its tag) through the REST API.
+Claude's sessions may not push tags or create releases: the script then prints
+the steps for the owner to create the release on github.com (notes in
+`release/notes-vX.Y.Z.md`, file in `release/`); send them both. CI on GitHub
+Actions only runs checks.
