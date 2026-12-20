@@ -35,7 +35,15 @@ asks for a file, a save and a builds file exported by the app (`.jsl2`; older
 `.json` exports open too) are interchangeable. _Export .jsl2_ (next to the
 Primary Save File) saves the character's builds and every relic it owns, so a
 friend can send you a `.jsl2` instead of their save. Drag a save (or `.jsl2`)
-and a plan (`.rnp`) together anywhere on the page to load both at once.
+and a plan (`.rnp`) together anywhere on the page to load both at once (not on
+the Builds Viewer and Builder pages, where dropped saves go to the relic pool).
+
+**Builds Viewer:** every build of the Primary Save File's character, with a
+_Nightfarer_ filter. Add saves to the **relic pool** (the same pool as the
+Builder; the Primary Save File joins it by itself) to see under each relic of a
+build which saves have it and how many copies (`NR0000.co2 ×2 · wife.sl2`),
+_In no loaded save_ when none does, and _needs 2, has 1_ when a build uses more
+copies than the pool has. _Exclude identical relics_ works as in the Builder.
 
 **Relics Diff:** the builds come from the Primary Save File; open the save (or
 `.jsl2`) whose relics you will use as _Secondary Save File_ and pick its

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Build } from '../../core/builds/builds.ts';
 import { catalog, heroName, type RelicColor, vesselName } from '../../core/catalog/catalog.ts';
 import { vesselIcon } from '../icons.ts';
@@ -11,7 +12,10 @@ function slotColors(vesselId: number): (RelicColor | undefined)[] {
   return vessel ? [...vessel.slots, ...vessel.deepSlots] : [];
 }
 
-function BuildCard({ build }: { build: Build }) {
+/** Something to show under a slot's relic (e.g. which saves have it). */
+export type SlotNote = (build: Build, slot: number) => ReactNode;
+
+function BuildCard({ build, slotNote }: { build: Build; slotNote?: SlotNote | undefined }) {
   const colors = slotColors(build.vesselId);
   return (
     <article className="build" data-testid="build">
@@ -35,6 +39,7 @@ function BuildCard({ build }: { build: Build }) {
                     <RelicCell relic={relic} />
                     <td>
                       <RelicEffects relic={relic} />
+                      {slotNote?.(build, slot)}
                     </td>
                   </>
                 ) : (
@@ -55,13 +60,13 @@ function BuildCard({ build }: { build: Build }) {
  * Builds as cards sized to their content (nothing wraps), flowing across the
  * full width of the screen: as many per row as fit.
  */
-export function BuildTable({ builds }: { builds: Build[] }) {
+export function BuildTable({ builds, slotNote }: { builds: Build[]; slotNote?: SlotNote }) {
   if (builds.length === 0) return <p className="muted">No saved builds.</p>;
   return (
     <div className="build-grid" data-testid="build-table">
       {builds.map((build, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: builds have no stable id
-        <BuildCard key={i} build={build} />
+        <BuildCard key={i} build={build} slotNote={slotNote} />
       ))}
     </div>
   );

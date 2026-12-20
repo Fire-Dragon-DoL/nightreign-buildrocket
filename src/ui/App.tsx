@@ -35,8 +35,8 @@ export function App() {
   }, []);
   return (
     <main className="app">
-      {/* The Builder takes several saves at once in its own drop area. */}
-      <WindowDrop disabled={route === 'builder'} />
+      {/* The Builder and the Builds Viewer take several saves at once in the relic pool. */}
+      <WindowDrop disabled={route === 'builder' || route === 'builds'} />
       <header className="app__header" ref={header}>
         <h1>Nightreign Buildrocket</h1>
         <nav className="menu" aria-label="Pages">

@@ -76,19 +76,21 @@ test('pools several saves, builds a chalice slot by slot and from chosen relics'
   await page
     .getByTestId('primary-input')
     .setInputFiles(await writeSave('old.sl2', [RED_PHYS, BLUE_MAGIC, DEEP_RED]));
-  const entries = page.getByTestId('builder-pool-entry');
+  // The pool area is on the Builds Viewer too (hidden page): work in the Builder's.
+  const builder = page.locator('.page', { has: page.getByTestId('traditional') });
+  const entries = builder.getByTestId('builder-pool-entry');
   await expect(entries).toHaveCount(1);
   await expect(entries.first()).toContainText('Primary Save File');
-  await expect(page.getByTestId('builder-pool-time').first()).toHaveText(
+  await expect(builder.getByTestId('builder-pool-time').first()).toHaveText(
     /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/,
   );
-  await page
+  await builder
     .getByTestId('builder-pool-input')
     .setInputFiles(await writeSave('new.sl2', [RED_PHYS_LOOKALIKE, RED_VIGOR]));
   await expect(entries).toHaveCount(2);
-  const counts = page.getByTestId('builder-pool-counts');
+  const counts = builder.getByTestId('builder-pool-counts');
   await expect(counts.nth(1)).toHaveText('2 relics');
-  await page.getByTestId('builder-pool-exclude').check();
+  await builder.getByTestId('builder-pool-exclude').check();
   await expect(counts.nth(1)).toHaveText('1 relic, 1 identical skipped');
 
   // Traditional: Wylder's Urn is red red blue / deep red red blue.
@@ -177,7 +179,7 @@ test('pools several saves, builds a chalice slot by slot and from chosen relics'
   await expect(slots.nth(3)).toContainText('Physical Attack Up +4');
 
   // Removing a save takes its relics out of the pool.
-  await page.getByTestId('builder-pool-remove').first().click();
+  await builder.getByTestId('builder-pool-remove').first().click();
   await expect(entries).toHaveCount(1);
   await expect(slots.nth(0)).toContainText('relic no longer in the pool');
 });

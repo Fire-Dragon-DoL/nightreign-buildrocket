@@ -1542,3 +1542,16 @@ button.color-filter--green {
 .builder-first__split .relic-list .build__relic {
   white-space: nowrap;
 }
+
+/* Builds Viewer: which saves of the relic pool have a build's relic. */
+.availability {
+  margin-top: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.availability--missing,
+.availability__short {
+  color: var(--red);
+  font-weight: 600;
+}
